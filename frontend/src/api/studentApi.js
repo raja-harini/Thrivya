@@ -1,6 +1,9 @@
+
 import axiosClient from "./axiosClient";
 
+// =====================================================
 // Career profile
+// =====================================================
 
 export async function saveManualSkills(skillsText) {
   const response = await axiosClient.post(
@@ -12,17 +15,46 @@ export async function saveManualSkills(skillsText) {
 }
 
 export async function uploadResume(file) {
+  if (!file) {
+    throw new Error("Please select a resume file.");
+  }
+
+  const allowedTypes = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ];
+
+  const allowedExtensions = [".pdf", ".doc", ".docx"];
+
+  const fileName = file.name.toLowerCase();
+
+  const hasAllowedExtension = allowedExtensions.some((extension) =>
+    fileName.endsWith(extension)
+  );
+
+  const hasAllowedType =
+    !file.type || allowedTypes.includes(file.type);
+
+  if (!hasAllowedExtension || !hasAllowedType) {
+    throw new Error("Only PDF, DOC, and DOCX files are supported.");
+  }
+
+  const maxSize = 5 * 1024 * 1024;
+
+  if (file.size > maxSize) {
+    throw new Error("Resume file must be 5 MB or smaller.");
+  }
+
   const formData = new FormData();
+
+  // This field name must match the backend parameter name.
   formData.append("file", file);
 
   const response = await axiosClient.post(
     "/student/profile/resume",
-    formData,
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
+    formData
+    // Do not manually set Content-Type here.
   );
 
   return response.data;
@@ -44,7 +76,9 @@ export async function getResumeHistory() {
   return response.data;
 }
 
+// =====================================================
 // Career role selection
+// =====================================================
 
 export async function getRoleSuggestions() {
   const response = await axiosClient.get(
@@ -72,7 +106,9 @@ export async function selectRole(roleId) {
   return response.data;
 }
 
+// =====================================================
 // Explainable ATS
+// =====================================================
 
 export async function generateATSReport() {
   const response = await axiosClient.post(
@@ -98,7 +134,9 @@ export async function getATSHistory() {
   return response.data;
 }
 
+// =====================================================
 // Skill-gap analysis
+// =====================================================
 
 export async function calculateSkillGaps() {
   const response = await axiosClient.post(
@@ -124,7 +162,9 @@ export async function getSkillGapHistory() {
   return response.data;
 }
 
+// =====================================================
 // Learning progress
+// =====================================================
 
 export async function updateSkillProgress(progressData) {
   const response = await axiosClient.post(
@@ -135,7 +175,9 @@ export async function updateSkillProgress(progressData) {
   return response.data;
 }
 
+// =====================================================
 // Learning recommendations
+// =====================================================
 
 export async function getRecommendations(
   skillName,
@@ -154,7 +196,9 @@ export async function getRecommendations(
   return response.data;
 }
 
+// =====================================================
 // Project-based learning
+// =====================================================
 
 export async function getProjectSuggestions(skillGapId) {
   const response = await axiosClient.get(
@@ -181,6 +225,15 @@ export async function selectProject(suggestionId) {
   const response = await axiosClient.post(
     "/student/projects/select",
     { suggestionId }
+  );
+
+  return response.data;
+}
+
+export async function createManualProject(projectData) {
+  const response = await axiosClient.post(
+    "/student/projects/manual",
+    projectData
   );
 
   return response.data;
@@ -214,7 +267,9 @@ export async function updateProjectEvidence(
   return response.data;
 }
 
+// =====================================================
 // Evidence-aware resume content
+// =====================================================
 
 export async function generateResumeContent() {
   const response = await axiosClient.post(
@@ -223,3 +278,6 @@ export async function generateResumeContent() {
 
   return response.data;
 }
+
+export async function getMyInterviewSchedules(){return (await axiosClient.get("/student/interviews/schedules")).data;}
+export async function getMyInterviewFeedback(){return (await axiosClient.get("/student/interviews/feedback")).data;}

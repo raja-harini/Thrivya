@@ -1,11 +1,15 @@
 package com.example.thrivya.controller;
 
-import com.example.thrivya.dto.request.*;
-import com.example.thrivya.dto.response.*;
+import com.example.thrivya.dto.request.CreateManualProjectRequest;
+import com.example.thrivya.dto.request.SelectProjectRequest;
+import com.example.thrivya.dto.request.UpdateProjectEvidenceRequest;
+import com.example.thrivya.dto.response.ProjectSuggestionResponse;
+import com.example.thrivya.dto.response.StudentProjectResponse;
 import com.example.thrivya.service.ProjectSuggestionService;
 import com.example.thrivya.service.StudentProjectService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -58,6 +62,22 @@ public class ProjectController {
                         request
                 )
         );
+    }
+
+    @PostMapping("/manual")
+    public ResponseEntity<StudentProjectResponse>
+    createManualProject(
+            Authentication authentication,
+            @Valid @RequestBody CreateManualProjectRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(
+                        studentProjectService.createManualProject(
+                                authentication.getName(),
+                                request
+                        )
+                );
     }
 
     @PutMapping("/{projectId}/evidence")

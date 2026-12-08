@@ -2,6 +2,10 @@ package com.example.thrivya.repository;
 
 import com.example.thrivya.model.EvidenceArtifact;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -9,6 +13,16 @@ import java.util.Optional;
 
 public interface EvidenceArtifactRepository
         extends JpaRepository<EvidenceArtifact, Long> {
+
+
+    /**
+     * Moves artifacts from a duplicate active claim to the canonical claim.
+     * Artifact IDs and their review history remain unchanged.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE evidence_artifacts SET claim_id = :targetClaimId WHERE claim_id = :sourceClaimId", nativeQuery = true)
+    int reassignClaimId(@Param("sourceClaimId") Long sourceClaimId, @Param("targetClaimId") Long targetClaimId);
 
     List<EvidenceArtifact> findAllByClaim_IdOrderBySubmittedAtDescIdDesc(
             Long claimId

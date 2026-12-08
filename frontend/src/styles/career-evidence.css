@@ -341,3 +341,25 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Candidate interview workflow refinements */
+.career-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.career-skill {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.career-skill textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px;
+  border: 1px solid #bac7d9;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}

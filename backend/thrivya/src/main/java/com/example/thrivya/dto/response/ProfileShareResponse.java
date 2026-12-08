@@ -1,6 +1,7 @@
 package com.example.thrivya.dto.response;
 
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.time.Instant;
 
@@ -13,11 +14,14 @@ public class ProfileShareResponse {
 
     private Long shareId;
 
+    @JsonIgnore
     private Long studentId;
 
-    private Long recruiterId;
+    private Long jobDescriptionId;
 
-    private String recruiterDisplayName;
+    private String companyName;
+
+    private String jobTitle;
 
     private boolean shareSkillClaims;
 

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "users",
         uniqueConstraints = {
-        @UniqueConstraint(columnNames = "email")
+                @UniqueConstraint(columnNames = "email")
         })
 public class User {
 
@@ -32,6 +32,11 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AccountRole accountRole;
+
+    // Shared tenant boundary: college for STUDENT/PLACEMENT_CELL, company for RECRUITER/TECH_INTERVIEWER.
+    @Column(name = "organization_name", length = 180)
+    private String organizationName;
+
 
     @Column(nullable = false)
     private LocalDateTime createdAt;

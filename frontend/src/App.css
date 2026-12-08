@@ -1,3 +1,436 @@
+
+/* =========================================================
+   THRIVYA APPLICATION SHELL
+   ========================================================= */
+
+.thrivya-app-shell {
+  min-height: 100vh;
+  display: flex;
+  background: #f4f7fb;
+  color: var(--ink);
+}
+
+.thrivya-sidebar {
+  width: 264px;
+  flex: 0 0 264px;
+  background: linear-gradient(180deg, #082747 0%, #0b3154 60%, #092744 100%);
+  color: #d9e8f5;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 22px 15px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 30;
+  overflow-y: auto;
+}
+
+.thrivya-brand {
+  height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px 17px;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+
+.thrivya-brand img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 13px;
+  filter: drop-shadow(0 0 10px rgba(43, 220, 220, .2));
+}
+
+.thrivya-brand span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.thrivya-brand strong {
+  font: 800 19px 'Manrope', sans-serif;
+  letter-spacing: .16em;
+  color: white;
+}
+
+.thrivya-brand small {
+  font-size: 8px;
+  letter-spacing: .16em;
+  color: #75cbd1;
+  font-weight: 700;
+}
+
+.thrivya-workspace-label {
+  font-size: 9px;
+  letter-spacing: .18em;
+  font-weight: 800;
+  color: #6e9ab7;
+  padding: 24px 12px 8px;
+}
+
+.thrivya-nav {
+  overflow: auto;
+  flex: 1;
+}
+
+.thrivya-nav-group {
+  margin-bottom: 17px;
+}
+
+.thrivya-nav-heading {
+  font-size: 10px;
+  font-weight: 800;
+  color: #83a5bd;
+  padding: 7px 12px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.thrivya-nav-link {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  margin: 2px 0;
+  border-radius: 10px;
+  color: #c2d5e5;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  transition: .18s ease;
+}
+
+.thrivya-nav-link:hover {
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  transform: translateX(2px);
+}
+
+.thrivya-nav-link.active {
+  background: linear-gradient(100deg, rgba(20, 190, 180, .22), rgba(50, 191, 218, .1));
+  color: #fff;
+  box-shadow: inset 3px 0 #36d2c9;
+}
+
+.thrivya-nav-icon {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #5ed4d1;
+  font-size: 16px;
+}
+
+.thrivya-sidebar-bottom {
+  margin-top: auto;
+}
+
+.thrivya-help-card {
+  padding: 13px;
+  border: 1px solid rgba(118, 207, 213, .2);
+  background: linear-gradient(135deg, rgba(24, 170, 174, .14), rgba(255, 255, 255, .035));
+  border-radius: 13px;
+  margin: 12px 3px;
+}
+
+.help-orb {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(31, 202, 192, .18);
+  color: #66e0d7;
+  margin-bottom: 8px;
+}
+
+.thrivya-help-card strong {
+  font-size: 11px;
+  color: #f2fbff;
+}
+
+.thrivya-help-card p {
+  font-size: 10px;
+  color: #9db9cc;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+
+.thrivya-logout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #b5cada;
+  text-align: left;
+  padding: 12px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.thrivya-logout:hover {
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+}
+
+.thrivya-logout span {
+  margin-right: 10px;
+}
+
+.thrivya-main-area {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.thrivya-topbar {
+  height: 70px;
+  flex: 0 0 70px;
+  background: rgba(255, 255, 255, .92);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(18px, 3vw, 42px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(14px);
+}
+
+.thrivya-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #8795a8;
+}
+
+.thrivya-breadcrumb b {
+  color: #c3ccd7;
+  font-weight: 400;
+}
+
+.thrivya-breadcrumb strong {
+  color: #243b56;
+  font-weight: 800;
+}
+
+.thrivya-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+}
+
+.thrivya-status {
+  font-size: 10px;
+  color: #718397;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.thrivya-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #25c38a;
+  box-shadow: 0 0 0 4px #e4f8ef;
+}
+
+.thrivya-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 19px;
+  border-left: 1px solid var(--line);
+}
+
+.thrivya-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0e4968, #17b9b0);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.thrivya-user-chip span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.thrivya-user-chip strong {
+  font-size: 11px;
+  color: #243b56;
+}
+
+.thrivya-user-chip small {
+  font-size: 9px;
+  color: #8998aa;
+}
+
+.thrivya-menu-toggle {
+  display: none;
+  border: 0;
+  background: #eff7f9;
+  border-radius: 9px;
+  padding: 8px 11px;
+  color: #0d5267;
+}
+
+.thrivya-page-content {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: clamp(22px, 3vw, 42px);
+  flex: 1;
+  min-height: calc(100vh - 112px);
+}
+
+.thrivya-watermark {
+  position: fixed;
+  z-index: -1;
+  right: 5%;
+  bottom: 7%;
+  width: min(390px, 30vw);
+  height: min(390px, 30vw);
+  background: url('/thrivya-logo.webp') center / contain no-repeat;
+  opacity: .035;
+  pointer-events: none;
+  filter: saturate(.8);
+}
+
+.thrivya-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px clamp(22px, 3vw, 42px);
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  color: #94a1b2;
+  background: rgba(255, 255, 255, .65);
+}
+
+.thrivya-scrim {
+  display: none;
+}
+
+
+/* =========================================================
+   CONSISTENT FEATURE PAGE STYLING
+   ========================================================= */
+
+.thrivya-page-content :is(
+  .card,
+  .dashboard-card,
+  .feature-card,
+  .career-card,
+  .auth-card,
+  .panel,
+  .section-card,
+  .stat-card
+) {
+  background: #fff;
+  border: 1px solid #e6edf4;
+  border-radius: 16px;
+  box-shadow: 0 7px 24px rgba(19, 53, 82, .045);
+}
+
+.thrivya-page-content :is(input, select, textarea) {
+  border: 1px solid #dce5ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #203650;
+  padding: 11px 13px;
+  max-width: 100%;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.thrivya-page-content :is(input, select, textarea):focus {
+  border-color: #20bdb5;
+  box-shadow: 0 0 0 3px rgba(32, 189, 181, .12);
+}
+
+.thrivya-page-content :is(button, .primary-button) {
+  transition: transform .16s, box-shadow .16s, background .16s;
+}
+
+.thrivya-page-content :is(button, .primary-button):hover {
+  filter: brightness(1.02);
+}
+
+.thrivya-page-content table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.thrivya-page-content th {
+  background: #f1f6fa;
+  color: #52677e;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.thrivya-page-content :is(th, td) {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e9eff5;
+  text-align: left;
+}
+
+.thrivya-page-content :is(
+  .primary-button,
+  .career-button:not(.career-button-secondary):not(.career-button-danger)
+) {
+  background: linear-gradient(110deg, #0b4265, #0c9e9d);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 17px;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(9, 125, 135, .15);
+}
+
+.thrivya-page-content :is(.secondary-link, .career-link) {
+  color: #078f91;
+}
+
+.thrivya-page-content :is(.error-message, .success-message) {
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+
+.thrivya-page-content .error-message {
+  background: #fff1f1;
+  color: #b83c48;
+}
+
+.thrivya-page-content .success-message {
+  background: #eafaf4;
+  color: #16835e;
+}
+
+
+/* =========================================================
+   COUNTER
+   ========================================================= */
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;
@@ -7,54 +440,63 @@
   border: 2px solid transparent;
   transition: border-color 0.3s;
   margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
 }
+
+.counter:hover {
+  border-color: var(--accent-border);
+}
+
+.counter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+
+/* =========================================================
+   HERO
+   ========================================================= */
 
 .hero {
   position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
 }
+
+.hero .base,
+.hero .framework,
+.hero .vite {
+  inset-inline: 0;
+  margin: 0 auto;
+}
+
+.hero .base {
+  width: 170px;
+  position: relative;
+  z-index: 0;
+}
+
+.hero .framework,
+.hero .vite {
+  position: absolute;
+}
+
+.hero .framework {
+  z-index: 1;
+  top: 34px;
+  height: 28px;
+  transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg) scale(1.4);
+}
+
+.hero .vite {
+  z-index: 0;
+  top: 107px;
+  height: 26px;
+  width: auto;
+  transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg) scale(0.8);
+}
+
+
+/* =========================================================
+   CENTER
+   ========================================================= */
 
 #center {
   display: flex;
@@ -63,46 +505,38 @@
   place-content: center;
   place-items: center;
   flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
 }
+
+
+/* =========================================================
+   NEXT STEPS
+   ========================================================= */
 
 #next-steps {
   display: flex;
   border-top: 1px solid var(--border);
   text-align: left;
+}
 
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
+#next-steps > div {
+  flex: 1 1 0;
+  padding: 32px;
+}
 
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+#next-steps .icon {
+  margin-bottom: 16px;
+  width: 22px;
+  height: 22px;
 }
 
 #docs {
   border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
 }
+
+
+/* =========================================================
+   NEXT STEPS LIST
+   ========================================================= */
 
 #next-steps ul {
   list-style: none;
@@ -110,75 +544,233 @@
   display: flex;
   gap: 8px;
   margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
 }
+
+#next-steps ul .logo {
+  height: 18px;
+}
+
+#next-steps ul a {
+  color: var(--text-h);
+  font-size: 16px;
+  border-radius: 6px;
+  background: var(--social-bg);
+  display: flex;
+  padding: 6px 12px;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: box-shadow 0.3s;
+}
+
+#next-steps ul a:hover {
+  box-shadow: var(--shadow);
+}
+
+#next-steps ul a .button-icon {
+  height: 18px;
+  width: 18px;
+}
+
+
+/* =========================================================
+   SPACER
+   ========================================================= */
 
 #spacer {
   height: 88px;
   border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
 }
+
+
+/* =========================================================
+   TICKS
+   ========================================================= */
 
 .ticks {
   position: relative;
   width: 100%;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
+.ticks::before,
+.ticks::after {
+  content: '';
+  position: absolute;
+  top: -4.5px;
+  border: 5px solid transparent;
+}
+
+.ticks::before {
+  left: 0;
+  border-left-color: var(--border);
+}
+
+.ticks::after {
+  right: 0;
+  border-right-color: var(--border);
+}
+
+
+/* =========================================================
+   RESPONSIVE: TABLET
+   ========================================================= */
+
+@media (max-width: 1024px) {
+  #center {
+    padding: 32px 20px 24px;
+    gap: 18px;
   }
 
-  &::before {
+  #next-steps {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  #next-steps > div {
+    padding: 24px 20px;
+  }
+
+  #docs {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #next-steps ul {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #next-steps ul li {
+    flex: 1 1 calc(50% - 8px);
+  }
+
+  #next-steps ul a {
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  #spacer {
+    height: 48px;
+  }
+}
+
+
+/* =========================================================
+   RESPONSIVE: THRIVYA TABLET
+   ========================================================= */
+
+@media (max-width: 900px) {
+  .thrivya-sidebar {
+    width: 244px;
+    flex-basis: 244px;
+  }
+
+  .thrivya-status {
+    display: none;
+  }
+
+  .thrivya-page-content {
+    padding: 22px;
+  }
+}
+
+
+/* =========================================================
+   RESPONSIVE: MOBILE
+   ========================================================= */
+
+@media (max-width: 700px) {
+  .thrivya-sidebar {
+    position: fixed;
     left: 0;
-    border-left-color: var(--border);
+    top: 0;
+    bottom: 0;
+    height: 100dvh;
+    width: min(290px, 86vw);
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+    box-shadow: 20px 0 50px rgba(0, 0, 0, .2);
   }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+
+  .thrivya-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .thrivya-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    border: 0;
+    background: rgba(5, 22, 39, .45);
+  }
+
+  .thrivya-menu-toggle {
+    display: block;
+  }
+
+  .thrivya-topbar {
+    height: 62px;
+    flex-basis: 62px;
+    padding: 0 15px;
+    gap: 12px;
+  }
+
+  .thrivya-breadcrumb {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .thrivya-breadcrumb span {
+    display: none;
+  }
+
+  .thrivya-user-chip {
+    padding-left: 10px;
+  }
+
+  .thrivya-user-chip span:last-child {
+    display: none;
+  }
+
+  .thrivya-page-content {
+    padding: 19px 14px;
+    min-height: calc(100vh - 100px);
+  }
+
+  .thrivya-footer {
+    padding: 12px 15px;
+    font-size: 9px;
+  }
+
+  .thrivya-watermark {
+    width: 65vw;
+    height: 65vw;
+    right: -10%;
+    bottom: 10%;
+  }
+}
+
+
+/* =========================================================
+   RESPONSIVE: SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 420px) {
+  .thrivya-top-actions {
+    gap: 8px;
+  }
+
+  .thrivya-avatar {
+    width: 31px;
+    height: 31px;
+  }
+
+  .thrivya-footer span:last-child {
+    display: none;
   }
 }

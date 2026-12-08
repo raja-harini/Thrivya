@@ -25,7 +25,10 @@ public class CareerSkillResponse {
 
     private String claimText;
 
-    private String claimSourceType;
+    /** Source excerpts/record references contributing to this claim. */
+    private String sourceProvenance;
+
+    private String claimSourceType;   /** Unique source categories contributing to the one displayed claim. */    @Builder.Default    private List<String> claimSources = new ArrayList<>();
 
     private Long claimSourceRecordId;
 

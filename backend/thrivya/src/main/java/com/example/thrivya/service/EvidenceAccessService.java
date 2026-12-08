@@ -6,6 +6,7 @@ import com.example.thrivya.model.*;
 import com.example.thrivya.repository.EvidenceAuditEventRepository;
 import com.example.thrivya.repository.EvidenceReviewRepository;
 import com.example.thrivya.repository.UserRepository;
+import com.example.thrivya.repository.InterviewAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ import java.util.stream.Collectors;
 public class EvidenceAccessService {
 
     private final UserRepository userRepository;
+    private final InterviewAssignmentRepository assignmentRepository;
     private final EvidenceReviewRepository reviewRepository;
     private final EvidenceAuditEventRepository auditRepository;
 
@@ -192,20 +194,17 @@ public class EvidenceAccessService {
                 reviewer,
                 "TECH_INTERVIEWER"
         )
-                || !containsId(
-                approvedReviewerIds,
-                reviewer.getId()
-        )) {
+        ) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Reviewer account has not been approved"
             );
         }
 
-        Set<Long> result = new LinkedHashSet<>();
+        Set<Long> result = assignmentRepository.findAllByReviewer_IdAndActiveTrueOrderByAssignedAtDesc(reviewer.getId()).stream().map(a -> a.getStudent().getId()).collect(Collectors.toCollection(LinkedHashSet::new));
 
         for (String assignment :
-                tokens(reviewerStudentAssignments)) {
+                tokens(containsId(approvedReviewerIds, reviewer.getId()) ? reviewerStudentAssignments : "")) {
 
             String[] parts =
                     assignment.split(":", -1);
@@ -269,12 +268,10 @@ public class EvidenceAccessService {
             return false;
         }
 
-        if (!containsId(
-                approvedReviewerIds,
-                reviewerId
-        )) {
-            return false;
+        if (assignmentRepository.existsByReviewer_IdAndStudent_IdAndActiveTrue(reviewerId, studentId)) {
+            return true;
         }
+        if (!containsId(approvedReviewerIds, reviewerId)) return false;
 
         for (String assignment :
                 tokens(reviewerStudentAssignments)) {
@@ -578,14 +575,9 @@ public class EvidenceAccessService {
                         grant.getStudent()
                                 .getId()
                 )
-                .recruiterId(
-                        grant.getRecruiter()
-                                .getId()
-                )
-                .recruiterDisplayName(
-                        grant.getRecruiter()
-                                .getUserName()
-                )
+                .jobDescriptionId(grant.getJobDescription() == null ? null : grant.getJobDescription().getId())
+                .companyName(grant.getJobDescription() == null ? null : grant.getJobDescription().getCompanyName())
+                .jobTitle(grant.getJobDescription() == null ? null : grant.getJobDescription().getTitle())
                 .shareSkillClaims(
                         grant.isShareSkillClaims()
                 )

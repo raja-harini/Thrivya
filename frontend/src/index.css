@@ -1,111 +1,228 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{font-family:'DM Sans',Inter,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#17263b;background:#f4f8fb;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--ink:#14283f;--muted:#66788c;--line:#e2eaf0;--teal:#12b8b0;--cyan:#31c8d5;--navy:#082b4a;--gold:#e5b85b;--surface:#fff;--soft:#edf7f7;--shadow:0 12px 34px rgba(18,49,75,.07);font-size:15px}
+*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;width:100%}body{min-width:320px;background:#f4f8fb;color:var(--ink)}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:#087f88}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(20,190,185,.35);outline-offset:2px}
+h1,h2,h3,h4{font-family:Manrope,'DM Sans',sans-serif;color:var(--ink);letter-spacing:-.025em}h1{font-size:clamp(25px,3vw,36px);line-height:1.18;font-weight:800;margin:0 0 12px}h2{font-size:22px;font-weight:750}p{line-height:1.65}
+.app-shell{display:flex;min-height:100vh;background:#f4f8fb}.app-sidebar{width:258px;flex:0 0 258px;position:fixed;inset:0 auto 0 0;z-index:30;display:flex;flex-direction:column;padding:22px 15px 16px;background:linear-gradient(180deg,#082b4a 0%,#0b3654 58%,#082b4a 100%);color:#eaf6fb;transition:width .22s,transform .22s;box-shadow:8px 0 30px rgba(8,43,74,.08)}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:0 8px 18px;color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.12)}.sidebar-brand img{width:48px;height:48px;object-fit:contain;border-radius:14px;background:#fff}.sidebar-brand strong{display:block;font:800 20px Manrope,sans-serif;letter-spacing:.13em}.sidebar-brand small{display:block;margin-top:2px;color:#8fd9db;font-size:9px;letter-spacing:.14em;font-weight:700}
+.workspace-chip{display:flex;align-items:center;gap:9px;margin:17px 4px 9px;padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.08);color:#cce7ed;font-size:12px;font-weight:600}.workspace-dot,.secure-pill i{width:7px;height:7px;border-radius:50%;background:#36d6bd;box-shadow:0 0 0 4px rgba(54,214,189,.12)}
+.sidebar-nav{overflow:auto;flex:1;padding:3px 0 14px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}.nav-group{margin:13px 0 18px}.nav-group-label{margin:0 10px 7px;color:#79a8bf;font-size:9px;font-weight:800;letter-spacing:.15em}.nav-link{display:flex;align-items:center;gap:12px;padding:10px 11px;margin:2px 0;border-radius:9px;color:#c5dbe6;text-decoration:none;font-size:13px;font-weight:550;transition:background .15s,color .15s}.nav-link:hover{background:rgba(255,255,255,.08);color:#fff}.nav-link.active{background:linear-gradient(100deg,rgba(22,190,181,.24),rgba(39,196,210,.1));color:#fff;box-shadow:inset 3px 0 #39d7cb}.nav-icon{display:grid;place-items:center;width:20px;flex:0 0 20px;color:#77d9d5;font-size:18px}.nav-label{white-space:nowrap}.sidebar-bottom{border-top:1px solid rgba(255,255,255,.12);padding-top:13px}.sidebar-note{display:flex;gap:10px;padding:11px 10px 14px;color:#dff6f2}.sidebar-note>span{color:#f0c76d;font-size:20px}.sidebar-note b,.sidebar-note small{display:block}.sidebar-note b{font-size:11px}.sidebar-note small{margin-top:3px;color:#8eb5c5;font-size:10px;line-height:1.4}.sidebar-user{display:flex;align-items:center;gap:10px;padding:12px 8px 3px;border-top:1px solid rgba(255,255,255,.1)}.user-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#1fc5bc,#2487ad);color:#fff;font-weight:800}.user-meta{min-width:0}.user-meta b,.user-meta small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-meta b{font-size:11px;color:#fff}.user-meta small{font-size:10px;color:#8fb3c3;margin-top:2px}
+.app-main{margin-left:258px;min-width:0;flex:1;display:flex;flex-direction:column;transition:margin-left .22s}.app-topbar{height:70px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 clamp(18px,3vw,42px);background:rgba(255,255,255,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.topbar-context{display:flex;flex-direction:column;gap:2px}.topbar-eyebrow{font-size:9px;font-weight:800;letter-spacing:.16em;color:#8ba0b0}.topbar-context strong{font:700 15px Manrope,sans-serif;color:#17324a}.topbar-actions{display:flex;align-items:center;gap:13px}.secure-pill{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #d9efeb;border-radius:99px;background:#f3fbf9;color:#47746f;font-size:11px;font-weight:650}.secure-pill i{display:inline-block;width:6px;height:6px}.collapse-button,.mobile-menu-button{border:1px solid var(--line);background:#fff;color:#416074;border-radius:9px;padding:8px 11px;cursor:pointer}.mobile-menu-button{display:none}.app-topbar .logout-button,.app-topbar button[style]{margin:0!important;padding:8px 13px!important;border-radius:9px!important;background:#fff!important;color:#476075!important;border:1px solid var(--line)!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important}
+.app-content{width:100%;max-width:1600px;margin:0 auto;padding:28px clamp(16px,3vw,42px) 46px;flex:1;position:relative}.app-content:before{content:"";position:fixed;right:4%;bottom:7%;width:260px;height:260px;background:url('/thrivya-logo.webp') center/contain no-repeat;opacity:.035;pointer-events:none;z-index:0;filter:saturate(.7)}.app-content>*{position:relative;z-index:1}.app-footer{display:flex;justify-content:space-between;gap:12px;padding:14px clamp(18px,3vw,42px);border-top:1px solid var(--line);background:rgba(255,255,255,.75);color:#8a9bab;font-size:10px;letter-spacing:.02em}
+.sidebar-collapsed .app-sidebar{width:76px;flex-basis:76px;padding-inline:10px}.sidebar-collapsed .app-main{margin-left:76px}.sidebar-collapsed .sidebar-brand{justify-content:center;padding-inline:0}.sidebar-collapsed .sidebar-brand img{width:44px;height:44px}.sidebar-collapsed .sidebar-brand span,.sidebar-collapsed .workspace-chip,.sidebar-collapsed .nav-group-label,.sidebar-collapsed .nav-label,.sidebar-collapsed .sidebar-note,.sidebar-collapsed .user-meta{display:none}.sidebar-collapsed .nav-link{justify-content:center;padding:11px 5px}.sidebar-collapsed .sidebar-user{justify-content:center}
+.career-page{min-height:0!important;padding:0!important;background:transparent!important;color:var(--ink)!important;font-family:inherit!important}.career-container{max-width:none!important}.career-heading{margin:4px 0 22px!important}.career-heading h1{font-family:Manrope,sans-serif!important;font-size:clamp(25px,3vw,35px)!important;font-weight:800!important;color:var(--ink)!important}.career-heading>p:last-child{color:var(--muted)!important}.career-brand{color:#0b9d9a!important;letter-spacing:.2em!important}.career-back{display:inline-flex;margin-bottom:8px;color:#0b8e91!important;font-size:12px;font-weight:700;text-decoration:none!important}.career-card{border:1px solid #e3ebf0!important;border-radius:16px!important;background:rgba(255,255,255,.96)!important;box-shadow:var(--shadow)!important;padding:23px!important}.career-card h2{font-family:Manrope,sans-serif!important;color:var(--ink)!important}.career-button{border-color:#0b9f9c!important;background:linear-gradient(110deg,#0b9f9c,#168eb0)!important;border-radius:9px!important;box-shadow:0 5px 13px rgba(13,157,157,.14)}.career-button-secondary{background:#fff!important;color:#087f88!important}.career-notice{border-radius:11px!important}.career-skill{border-color:#e3ebf0!important;border-radius:12px!important;background:#f9fcfd!important}.career-form input,.career-form select,.career-form textarea,.career-field select{border-color:#d7e2e9!important;border-radius:9px!important}.career-stats .career-card{padding:18px!important}
+/* Shared page styling for legacy inline-style pages */
+.app-content main{max-width:100%}.app-content section{min-width:0}.app-content table{width:100%;border-collapse:collapse}.app-content th{background:#f0f7f8;color:#36576b;font-size:12px;text-align:left}.app-content td,.app-content th{padding:11px 13px;border-bottom:1px solid #e7eef2}.app-content input:not([type=checkbox]):not([type=radio]),.app-content select,.app-content textarea{max-width:100%;border:1px solid #d6e2e9;border-radius:9px;padding:11px 12px;background:#fff;color:#17324a}.app-content button{transition:transform .15s,filter .15s}.app-content button:hover{filter:brightness(.98)}.app-content button:active{transform:translateY(1px)}
+@media(max-width:900px){.app-sidebar{width:238px;flex-basis:238px}.app-main{margin-left:238px}.sidebar-collapsed .app-sidebar{width:76px}.sidebar-collapsed .app-main{margin-left:76px}}
+@media(max-width:700px){.app-sidebar{transform:translateX(-105%);width:270px;box-shadow:15px 0 35px rgba(4,27,46,.25)}.app-sidebar.mobile-open{transform:translateX(0)}.app-main,.sidebar-collapsed .app-main{margin-left:0}.sidebar-collapsed .app-sidebar{width:270px}.sidebar-collapsed .sidebar-brand span,.sidebar-collapsed .workspace-chip,.sidebar-collapsed .nav-group-label,.sidebar-collapsed .nav-label,.sidebar-collapsed .sidebar-note,.sidebar-collapsed .user-meta{display:block}.sidebar-collapsed .nav-link{justify-content:flex-start;padding:10px 11px}.sidebar-collapsed .sidebar-user{justify-content:flex-start}.mobile-menu-button{display:inline-flex}.app-topbar{height:62px;padding:0 14px;gap:10px}.topbar-context{margin-right:auto}.topbar-eyebrow,.secure-pill,.collapse-button{display:none!important}.app-topbar .logout-button,.app-topbar button[style]{padding:7px 10px!important}.app-content{padding:20px 14px 34px}.app-footer{padding:12px 14px;flex-direction:column;gap:3px}.mobile-scrim{display:none;position:fixed;inset:0;background:rgba(3,22,39,.48);z-index:25}.mobile-scrim.visible{display:block}.auth-card{padding:26px!important}.career-card{padding:17px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.app-logout-button{margin:0!important;padding:8px 13px!important;border-radius:9px!important;background:#fff!important;color:#476075!important;border:1px solid var(--line)!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important;cursor:pointer}
+.app-logout-button:hover{background:#f2f8f9!important;color:#087f88!important}
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/* Cross-page visual system for all existing role workflows */
+.app-content h1{color:#102d46;font-family:Manrope,'DM Sans',sans-serif;font-weight:850;letter-spacing:-.04em}
+.app-content h2,.app-content h3{color:#183b53;font-family:Manrope,'DM Sans',sans-serif;font-weight:750;letter-spacing:-.025em}
+.app-content p{color:inherit}
+.app-content a:not(.career-back){text-underline-offset:3px}
+.app-content form{max-width:100%}
+.app-content label{color:#29485d;font-size:12px;font-weight:700}
+.app-content input::placeholder,.app-content textarea::placeholder{color:#9aaab6}
+.app-content input:focus,.app-content select:focus,.app-content textarea:focus{border-color:#12aaa6;outline:0;box-shadow:0 0 0 3px rgba(18,170,166,.11)}
+.app-content button:not(.career-button){border-radius:9px}
+.app-content table{border:1px solid #e3ebf0;border-radius:12px;overflow:hidden;background:#fff}
+.app-content th{font-weight:800;letter-spacing:.025em}
+.app-content tr:hover td{background:#f8fcfc}
+.app-content hr{border:0;border-top:1px solid #e4edf1;margin:22px 0}
+.app-content img{max-width:100%}
+.app-content [role="alert"]{border-radius:10px}
+.app-content button:disabled{cursor:not-allowed;opacity:.62}
+@media(max-width:700px){.app-content table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap}.app-content h1{font-size:27px}.app-content h2{font-size:20px}}
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+
+/* =========================================================
+   THRIVYA 2026 DESIGN SYSTEM — shared across every role page
+   ========================================================= */
+:root{
+  --thr-ink:#102b43;--thr-muted:#65798b;--thr-line:#dfe9ef;
+  --thr-teal:#0b9f9b;--thr-cyan:#26b8c8;--thr-navy:#082b49;
+  --thr-gold:#e8bd63;--thr-surface:#fff;--thr-bg:#f3f7fa;
+  --thr-shadow:0 12px 34px rgba(13,48,72,.07);
+}
+html{scroll-behavior:smooth}
+.app-shell{background:var(--thr-bg)}
+.app-sidebar{
+  background:linear-gradient(180deg,#061e36 0%,#082f4d 58%,#073c50 100%);
+  box-shadow:8px 0 32px rgba(5,29,49,.13)
+}
+.sidebar-brand img{width:52px;height:52px;object-fit:contain;background:transparent;border-radius:12px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
+.sidebar-brand strong{letter-spacing:.16em}
+.workspace-chip{border:1px solid rgba(113,224,220,.12);background:rgba(255,255,255,.07)}
+.nav-group{margin:15px 0 19px}
+.nav-group-label{font-size:9px;letter-spacing:.17em;color:#7daabd}
+.nav-link{min-height:42px;border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+.nav-link:hover{background:rgba(255,255,255,.09);border-color:rgba(132,225,220,.12);transform:translateX(2px)}
+.nav-link.active{background:linear-gradient(100deg,rgba(18,184,176,.27),rgba(40,192,207,.12));border-color:rgba(88,221,211,.16);box-shadow:inset 3px 0 #54e0d4}
+.nav-icon{font-size:19px;color:#76e1da}
+.app-topbar{height:74px;background:rgba(255,255,255,.94);box-shadow:0 3px 18px rgba(17,48,70,.035)}
+.topbar-eyebrow{letter-spacing:.17em;color:#8298a8}
+.topbar-context strong{font-size:16px}
+.secure-pill{border-color:#d4eee8;background:#f0fbf7;color:#32766c}
+.app-content{
+  position:relative;isolation:isolate;flex:1;min-width:0;width:100%;
+  padding:clamp(20px,2.8vw,38px);
+  background:
+   radial-gradient(circle at 100% 0%,rgba(35,190,195,.055),transparent 28%),
+   linear-gradient(180deg,#f5f9fb 0%,#f2f6f9 100%);
+}
+.app-content:after{
+  content:"";position:fixed;z-index:-1;right:4%;bottom:8%;width:min(330px,24vw);aspect-ratio:1;
+  background:url('/thrivya-logo.webp') center/contain no-repeat;opacity:.025;pointer-events:none
+}
+.app-footer{background:rgba(255,255,255,.78);color:#8799a8;border-top:1px solid #e2ebf0}
+.app-content :is(h1,h2,h3,h4){color:#112e47;letter-spacing:-.035em}
+.app-content h1{font-size:clamp(25px,2.6vw,35px);line-height:1.18;font-weight:850;margin:0 0 12px}
+.app-content h2{font-size:clamp(19px,1.8vw,24px);font-weight:800;margin:22px 0 12px}
+.app-content h3{font-size:16px;font-weight:800;margin:18px 0 10px}
+.app-content p{line-height:1.65}
+.app-content :is(label,legend){color:#29445a;font-weight:700;font-size:12px}
+.app-content :is(input,select,textarea){
+  max-width:100%;min-height:42px;padding:10px 12px;border:1px solid #d6e2e9;border-radius:10px;
+  background:#fff;color:#17324a;transition:border-color .18s,box-shadow .18s
+}
+.app-content :is(input,select,textarea):focus{
+  outline:0;border-color:#13aaa7;box-shadow:0 0 0 4px rgba(19,170,167,.11)
+}
+.app-content textarea{min-height:100px;resize:vertical}
+.app-content :is(button,.primary-button,[type=submit]){
+  cursor:pointer;transition:transform .16s,box-shadow .16s,filter .16s
+}
+.app-content :is(button,.primary-button,[type=submit]):hover:not(:disabled){filter:brightness(1.035);transform:translateY(-1px)}
+.app-content :is(button,.primary-button):disabled{cursor:not-allowed;opacity:.62}
+.app-content :is(.primary-button,.btn-primary,[type=submit]){
+  border:0;border-radius:10px;background:linear-gradient(110deg,#087f88,#087fa9);
+  color:#fff;font-weight:800;box-shadow:0 7px 16px rgba(8,139,151,.14)
+}
+.app-content :is(.secondary-button,.btn-secondary){
+  border:1px solid #cddfe7;border-radius:10px;background:#fff;color:#24536a;font-weight:700
+}
+.app-content :is(.danger-button,.btn-danger){border-radius:10px}
+.app-content :is(.card,.dashboard-card,.feature-card,.career-card,.panel,.section-card,.stat-card,.metric-card,.content-card,.form-card,.table-card,.analytics-card){
+  background:#fff;border:1px solid #e0eaf0;border-radius:17px;box-shadow:var(--thr-shadow)
+}
+.app-content :is(.card,.dashboard-card,.feature-card,.career-card,.panel,.section-card,.stat-card,.metric-card,.content-card,.form-card,.table-card,.analytics-card){
+  transition:box-shadow .2s,border-color .2s,transform .2s
+}
+.app-content :is(.dashboard-card,.feature-card,.career-card,.stat-card,.metric-card):hover{
+  border-color:#cfe5e7;box-shadow:0 16px 38px rgba(13,48,72,.09);transform:translateY(-2px)
+}
+.app-content :is(table){
+  width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e1eaf0;
+  border-radius:13px;overflow:hidden
+}
+.app-content th{background:#eff6f8;color:#4d6578;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:850}
+.app-content :is(th,td){padding:12px 14px;border-bottom:1px solid #eaf0f4;text-align:left}
+.app-content tr:last-child td{border-bottom:0}
+.app-content tbody tr:hover{background:#f7fbfc}
+.app-content :is(.error-message,.success-message,.warning-message,.info-message){
+  padding:11px 14px;border-radius:11px;line-height:1.5;font-size:12px
+}
+.app-content .error-message{background:#fff0f1;color:#a72f40;border:1px solid #ffd7dc}
+.app-content .success-message{background:#eafaf4;color:#177b55;border:1px solid #c9efdf}
+.app-content .warning-message{background:#fff8e8;color:#8c641c;border:1px solid #f3e3b9}
+.app-content .info-message{background:#edf8fb;color:#246579;border:1px solid #d5edf2}
+.app-content :is(.badge,.status-badge,.pill,.tag){border-radius:99px;font-weight:750}
+.app-content a{color:#087f88;text-underline-offset:3px}
+.app-content a:hover{color:#075d70}
+.app-content :is(ul,ol){padding-left:22px}
+.app-content hr{border:0;border-top:1px solid #e4edf1;margin:22px 0}
+.app-content :is(.page-header,.dashboard-header,.section-header){
+  display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px
+}
+.app-content :is(.page-subtitle,.subtitle,.description){color:#6c8192;max-width:780px}
+.app-content :is(.stats-grid,.dashboard-grid,.cards-grid,.metrics-grid){
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px
+}
+.app-content :is(.stat-card,.metric-card){padding:19px}
+.app-content :is(.stat-card,.metric-card) :is(strong,.value,.metric-value){color:#0b8f91;font-size:clamp(23px,2vw,31px);font-weight:850}
+.app-content :is(.stat-card,.metric-card) :is(small,.label,.metric-label){color:#718697;font-size:11px;font-weight:700}
+.app-content :is(.empty-state,.empty-message){padding:28px;border:1px dashed #cbdde5;border-radius:14px;background:#f9fcfd;color:#718697;text-align:center}
+.app-content :is(.form-group,.field-group){margin-bottom:15px}
+.app-content :is(.form-actions,.action-row){display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.app-content :is(.table-responsive,.table-wrapper){max-width:100%;overflow-x:auto;border-radius:13px}
+.app-content :is(.progress,.progress-track){overflow:hidden;border-radius:99px;background:#e6eff2}
+.app-content :is(.progress-bar,.progress-fill){border-radius:99px;background:linear-gradient(90deg,#0aa39e,#3bc5ca)}
+.app-content :is(.tabs,.tab-list){display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #e3edf1;padding-bottom:10px}
+.app-content :is(.tabs button,.tab-list button){border:1px solid #dce8ed;background:#fff;color:#506a7b;border-radius:9px;padding:9px 13px}
+.app-content :is(.tabs button.active,.tab-list button.active){background:#e9f8f6;border-color:#a8dfda;color:#087f80}
+@media(max-width:900px){
+ .app-content{padding:22px 18px}
+ .app-topbar{padding:0 18px}
+ .app-content :is(.page-header,.dashboard-header,.section-header){flex-direction:column;align-items:stretch}
+}
+@media(max-width:640px){
+ .app-content{padding:18px 13px}
+ .app-topbar{height:62px;gap:9px}
+ .topbar-eyebrow{font-size:8px}
+ .topbar-context strong{font-size:13px}
+ .secure-pill,.collapse-button{display:none}
+ .app-content :is(table){min-width:620px}
+ .app-content :is(.card,.dashboard-card,.feature-card,.career-card,.panel,.section-card,.stat-card,.metric-card){border-radius:13px}
+ .app-content :is(.form-actions,.action-row)>*{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/* Dashboard and evidence-workspace finishing layer */
+.thrivya-dashboard-frame{
+  width:100%;max-width:1500px;margin:0 auto;padding:clamp(20px,2.7vw,34px);
+  background:#fff;border:1px solid #e0eaf0;border-radius:20px;box-shadow:0 15px 42px rgba(13,48,72,.07)
 }
-
-body {
-  margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.thrivya-dashboard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding-bottom:22px;border-bottom:1px solid #e8eff3}
+.thrivya-dashboard-eyebrow{display:block;margin-bottom:9px;color:#0b9292;font-size:9px;font-weight:900;letter-spacing:.17em}
+.thrivya-dashboard-heading h1{margin:0 0 10px;font-size:clamp(25px,2.7vw,36px)}
+.thrivya-dashboard-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px;color:#718596;font-size:12px}
+.thrivya-role-pill{display:inline-flex;padding:6px 10px;border-radius:99px;background:#e9f8f6;color:#087f80;font-size:10px;font-weight:850}
+.thrivya-dashboard-email{margin:9px 0 0;color:#8293a1;font-size:11px}
+.thrivya-dashboard-logout{border:1px solid #f1d9dc;border-radius:10px;background:#fff7f7;color:#b44b55;padding:9px 14px;font-weight:750}
+.thrivya-dashboard-body{padding-top:22px}
+.thrivya-dashboard-body>p:first-child{color:#516b7e}
+.career-page{min-height:100%;background:transparent!important;padding:0!important}
+.career-container{max-width:1500px!important;margin:0 auto!important}
+.career-heading{padding:24px 26px!important;margin:0 0 20px!important;border:1px solid #dcebef!important;border-radius:18px!important;background:linear-gradient(115deg,#082c49 0%,#0a5264 72%,#087f83 100%)!important;box-shadow:0 12px 30px rgba(8,55,77,.12)!important}
+.career-heading .career-brand{color:#7fe4dc!important;letter-spacing:.18em!important;font-size:9px!important;font-weight:900!important}
+.career-heading h1{color:#fff!important;font-size:clamp(24px,2.5vw,34px)!important}
+.career-heading>p:last-child{color:#c4e0e7!important;max-width:850px}
+.career-back{display:inline-flex;margin-bottom:12px;color:#0b8588!important;font-size:12px;font-weight:800;text-decoration:none}
+.career-card{background:#fff!important;border:1px solid #e0eaf0!important;border-radius:17px!important;box-shadow:0 10px 28px rgba(13,48,72,.055)!important;padding:clamp(18px,2.2vw,28px)!important}
+.career-card h2{color:#12344d!important}
+.career-muted{color:#738899!important}
+.career-actions{display:flex;flex-wrap:wrap;gap:10px!important;margin-top:18px!important}
+.career-button{border-radius:10px!important;background:linear-gradient(110deg,#087f88,#087fa9)!important;box-shadow:0 7px 16px rgba(8,139,151,.14)!important}
+.career-button-secondary{background:#fff!important;color:#176d78!important;border:1px solid #cfe3e8!important}
+.career-notice{border-radius:11px!important;padding:12px 14px!important}
+@media(max-width:640px){
+ .thrivya-dashboard-frame{padding:18px 15px;border-radius:15px}
+ .thrivya-dashboard-heading{flex-direction:column}
+ .thrivya-dashboard-logout{align-self:flex-start}
+ .career-heading{padding:20px 17px!important}
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* Accessible, high-contrast action buttons across all role workspaces */
+.app-content button:not(.primary-button):not(.btn-primary):not(.career-button):not(.career-button-secondary):not(.danger-button):not(.btn-danger):not(.logout-button):not(.collapse-button):not(.mobile-menu-button){
+  color:#173b52;
 }
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.app-content :is(button.primary-button,button.btn-primary,button.career-button,.primary-button,.btn-primary,[type="submit"]){
+  color:#fff!important;background:linear-gradient(110deg,#075c72,#087f88 58%,#087fa9)!important;
+  border:1px solid #075d70;font-weight:800;text-shadow:none;
 }
+.app-content :is(button.secondary-button,button.btn-secondary,.secondary-button,.btn-secondary,.career-button-secondary){
+  color:#075d70!important;background:#fff!important;border:1px solid #9fcbd2!important;font-weight:750;
+}
+.app-content :is(button.danger-button,button.btn-danger,.danger-button,.btn-danger){
+  color:#fff!important;background:#a92e3e!important;border:1px solid #922637!important;font-weight:800;
+}
+.app-content button:disabled{color:#536777!important;opacity:.68}
+.app-content button:focus-visible,.app-content a:focus-visible{outline:3px solid #0b9fa0;outline-offset:3px}

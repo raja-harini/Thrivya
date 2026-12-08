@@ -124,11 +124,11 @@ export default function RecruiterDashboard() {
           </Notice>
 
           <div className="career-actions">
-            <Link
-              className="career-button"
-              to="/recruiter/career-evidence"
-            >
-              Open a shared candidate profile
+            <Link className="career-button" to="/recruiter/jobs">
+              Create / manage job descriptions
+            </Link>
+            <Link className="career-button" to="/recruiter/career-evidence">
+              Select a JD & find shared candidates
             </Link>
           </div>
         </section>

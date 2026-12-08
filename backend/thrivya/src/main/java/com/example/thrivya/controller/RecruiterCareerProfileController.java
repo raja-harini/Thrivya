@@ -17,12 +17,13 @@ public class RecruiterCareerProfileController {
     @GetMapping("/{studentId}/career-profile")
     public CareerIntelligenceProfileResponse getProfile(
             Authentication authentication,
-            @PathVariable Long studentId
+            @PathVariable Long studentId,
+            @RequestParam(required = false) Long jobId
     ) {
         return careerIntelligenceService
                 .getRecruiterProfile(
                         authentication.getName(),
-                        studentId
+                        studentId, jobId
                 );
     }
 
@@ -30,13 +31,13 @@ public class RecruiterCareerProfileController {
     public EvidenceDetailResponse getEvidence(
             Authentication authentication,
             @PathVariable Long studentId,
-            @PathVariable Long artifactId
+            @PathVariable Long artifactId,
+            @RequestParam(required = false) Long jobId
     ) {
         return careerIntelligenceService
                 .getRecruiterEvidence(
                         authentication.getName(),
-                        studentId,
-                        artifactId
+                        studentId, artifactId, jobId
                 );
     }
 }

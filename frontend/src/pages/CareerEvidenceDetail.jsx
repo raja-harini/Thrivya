@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import useCareerQuery from "../hooks/useCareerQuery";
 
@@ -12,23 +12,28 @@ import {
 
 export default function CareerEvidenceDetail({
   audience = "student",
+  accessMode = "studentId",
 }) {
-  const { artifactId, studentId } = useParams();
+  const { artifactId, studentId, shareId } = useParams();
+  const [searchParams] = useSearchParams();
+  const jobId = searchParams.get("jobId");
 
   const validArtifact = /^[1-9]\d*$/.test(
     artifactId || ""
   );
 
-  const validStudent =
-    audience !== "recruiter" ||
-    /^[1-9]\d*$/.test(studentId || "");
+  const validStudent = audience !== "recruiter" || (accessMode === "share"
+    ? /^[1-9]\d*$/.test(shareId || "") && /^[1-9]\d*$/.test(jobId || "")
+    : /^[1-9]\d*$/.test(studentId || ""));
 
   const valid = validArtifact && validStudent;
 
   const path = !valid
     ? null
     : audience === "recruiter"
-    ? `/recruiter/candidates/${studentId}/evidence/${artifactId}`
+    ? accessMode === "share"
+      ? `/recruiter/shared-profiles/${shareId}/evidence/${artifactId}?jobId=${jobId}`
+      : `/recruiter/candidates/${studentId}/evidence/${artifactId}?jobId=${jobId}`
     : `/student/career-profile/evidence/${artifactId}`;
 
   const query = useCareerQuery(path);
@@ -39,13 +44,15 @@ export default function CareerEvidenceDetail({
       description="Inspect the submitted material and the exact scope of any review."
       backTo={
         audience === "recruiter"
-          ? `/recruiter/career-evidence/candidates/${studentId}`
+          ? accessMode === "share"
+            ? `/recruiter/career-evidence/shared/${shareId}?jobId=${jobId}`
+            : `/recruiter/career-evidence/candidates/${studentId}`
           : "/student/career-evidence"
       }
     >
       {!valid && (
         <Notice type="error">
-          Invalid student or artifact identifier.
+          Invalid profile-share reference or artifact identifier.
         </Notice>
       )}
 

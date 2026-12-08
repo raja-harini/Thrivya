@@ -20,7 +20,8 @@ import java.time.Instant;
                 @Index(
                         name = "idx_profile_share_pair",
                         columnList = "student_id, recruiter_id"
-                )
+                ),
+                @Index(name = "idx_profile_share_job", columnList = "job_description_id, student_id")
         }
 )
 @Getter
@@ -48,6 +49,10 @@ public class ProfileShareGrant {
             updatable = false
     )
     private User recruiter;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "job_description_id", nullable = true, updatable = false)
+    private JobDescription jobDescription;
 
     /*
      * Explicit sharing scope.

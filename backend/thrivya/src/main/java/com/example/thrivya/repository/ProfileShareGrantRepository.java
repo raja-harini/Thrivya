@@ -30,6 +30,47 @@ public interface ProfileShareGrantRepository
             Long recruiterId
     );
 
+    @Query("""
+            SELECT grantRecord
+            FROM ProfileShareGrant grantRecord
+            WHERE grantRecord.recruiter.id = :recruiterId
+              AND grantRecord.createdAt <= :now
+              AND grantRecord.revokedAt IS NULL
+              AND grantRecord.expiresAt > :now
+            ORDER BY grantRecord.createdAt DESC, grantRecord.id DESC
+            """)
+    List<ProfileShareGrant> findActiveGrantsForRecruiter(
+            @Param("recruiterId") Long recruiterId,
+            @Param("now") Instant now
+    );
+
+
+    @Query("""
+            SELECT grantRecord FROM ProfileShareGrant grantRecord
+            WHERE grantRecord.jobDescription.id = :jobId
+              AND grantRecord.createdAt <= :now
+              AND grantRecord.revokedAt IS NULL
+              AND grantRecord.expiresAt > :now
+            ORDER BY grantRecord.createdAt DESC, grantRecord.id DESC
+            """)
+    List<ProfileShareGrant> findActiveGrantsForJob(
+            @Param("jobId") Long jobId, @Param("now") Instant now);
+
+
+    @Query("""
+            SELECT grantRecord FROM ProfileShareGrant grantRecord
+            WHERE grantRecord.student.id = :studentId
+              AND grantRecord.recruiter.id = :recruiterId
+              AND grantRecord.jobDescription.id = :jobId
+              AND grantRecord.createdAt <= :now
+              AND grantRecord.revokedAt IS NULL
+              AND grantRecord.expiresAt > :now
+            ORDER BY grantRecord.createdAt DESC, grantRecord.id DESC
+            """)
+    List<ProfileShareGrant> findActiveGrantsForStudentRecruiterAndJob(
+            @Param("studentId") Long studentId, @Param("recruiterId") Long recruiterId,
+            @Param("jobId") Long jobId, @Param("now") Instant now);
+
     /*
      * Active means:
      * created already

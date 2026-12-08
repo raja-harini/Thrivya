@@ -138,9 +138,20 @@ export default function Login() {
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page auth-login-page">
+      <section className="auth-brand-panel" aria-label="Thrivya career intelligence platform">
+        <div className="auth-brand-copy">
+          <span className="auth-kicker">AI CAREER INTELLIGENCE PLATFORM</span>
+          <h2>Turn your potential<br /><em>into progress.</em></h2>
+          <p>One connected space for career discovery, skill growth, trusted evidence and meaningful opportunities.</p>
+          <div className="auth-feature-row"><span>01&nbsp; Discover</span><span>02&nbsp; Develop</span><span>03&nbsp; Demonstrate</span></div>
+        </div>
+        <div className="auth-logo-stage"><div className="auth-logo-glow" /><img src="/thrivya-logo.webp" alt="THRIVYA official logo" /></div>
+        <div className="auth-brand-footer"><span>CAREER CLARITY</span><i /> <span>SKILL CONFIDENCE</span><i /> <span>OPPORTUNITY</span></div>
+      </section>
+      <section className="auth-form-side">
       <section className="auth-card">
-        <p className="brand">Thrivya</p>
+        <p className="brand">THRIVYA</p>
 
         <h1>Welcome back</h1>
 
@@ -215,6 +226,8 @@ export default function Login() {
             Register here
           </Link>
         </p>
+      </section>
+      <p className="auth-side-note">Your next chapter starts with one sign in.</p>
       </section>
     </main>
   );

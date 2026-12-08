@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import DashboardCard from "../../components/DashboardCard";
 import { getPlacementDashboard } from "../../api/dashboardApi";
@@ -70,25 +71,8 @@ export default function PlacementCellDashboard() {
       </p>
 
       <div style={styles.actions}>
-        <button
-          type="button"
-          style={styles.primaryButton}
-          onClick={() => {
-            console.log("View Student Groups clicked");
-          }}
-        >
-          View Student Groups
-        </button>
-
-        <button
-          type="button"
-          style={styles.secondaryButton}
-          onClick={() => {
-            console.log("View Skill Gaps clicked");
-          }}
-        >
-          View Skill Gaps
-        </button>
+        <Link to="/placement/groups" style={styles.primaryButton}>Manage Student Groups</Link>
+        <Link to="/placement/analytics" style={styles.secondaryButton}>View Aggregate Skill Gaps</Link>
       </div>
     </DashboardCard>
   );

@@ -30,8 +30,16 @@ public class StudentProject {
     @JoinColumn(name = "role_id")
     private Role role;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source_type", length = 20)
+    private ProjectSourceType sourceType;
+
     @Column(nullable = false)
     private String title;
+
+    /** Lower-case, whitespace-collapsed title used for duplicate detection. */
+    @Column(name = "normalized_title", length = 300)
+    private String normalizedTitle;
 
     @Column(name = "student_description", columnDefinition = "TEXT")
     private String studentDescription;
@@ -68,8 +76,16 @@ public class StudentProject {
             status = ProjectStatus.SELECTED;
         }
 
-        if (startedAt == null) {
+        if (startedAt == null
+                && status != ProjectStatus.SELECTED
+                && status != ProjectStatus.SUGGESTED) {
             startedAt = LocalDateTime.now();
+        }
+
+        if (sourceType == null) {
+            sourceType = projectSuggestion == null
+                    ? ProjectSourceType.MANUAL
+                    : ProjectSourceType.SUGGESTED;
         }
     }
 }

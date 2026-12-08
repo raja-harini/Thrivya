@@ -1,7 +1,29 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getMyProjects } from "../../api/studentApi";
+
+// Project status labels
+
+const STATUS_LABELS = {
+  SELECTED: "Selected, not started",
+  IN_PROGRESS: "In progress",
+  EVIDENCE_SUBMITTED: "Evidence submitted (not reviewed)",
+  COMPLETED: "Completed (self-reported)",
+  VERIFIED: "Reviewed",
+};
+
+// Skill evidence status labels
+
+const SKILL_EVIDENCE_LABELS = {
+  PLANNED: "Planned",
+  SELF_REPORTED: "Self-reported",
+  SUBMITTED: "Evidence submitted",
+  USER_CONFIRMED: "Student-confirmed",
+  VERIFIED: "Reviewed",
+};
+
+// Validate external URLs
 
 function getSafeWebUrl(value) {
   if (typeof value !== "string" || !value.trim()) {
@@ -11,7 +33,10 @@ function getSafeWebUrl(value) {
   try {
     const url = new URL(value);
 
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
+    if (
+      url.protocol !== "https:" &&
+      url.protocol !== "http:"
+    ) {
       return null;
     }
 
@@ -23,11 +48,36 @@ function getSafeWebUrl(value) {
 
 export default function MyProjects() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [projects, setProjects] = useState([]);
+  const [message, setMessage] = useState(
+    location.state?.message || ""
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Clear navigation message after reading it
+
+  useEffect(() => {
+    if (location.state?.message) {
+      navigate(
+        location.pathname + location.search,
+        {
+          replace: true,
+          state: null,
+        }
+      );
+    }
+  }, [
+    location.state,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
+
+  // Load projects
 
   useEffect(() => {
     let active = true;
@@ -82,9 +132,13 @@ export default function MyProjects() {
     };
   }, [navigate, reloadKey]);
 
+  // Retry loading projects
+
   function handleRetry() {
     setReloadKey((previous) => previous + 1);
   }
+
+  // Open evidence page
 
   function handleOpenEvidence(projectId) {
     const id = Number(projectId);
@@ -102,34 +156,67 @@ export default function MyProjects() {
   return (
     <main style={styles.page}>
       <section style={styles.container}>
+        {/* Header */}
+
         <header style={styles.header}>
           <div>
             <p style={styles.brand}>Thrivya</p>
+
             <h1 style={styles.heading}>
               My project-based learning
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate("/student")}
-            style={styles.button}
-          >
-            Back to dashboard
-          </button>
+          <div style={styles.headerActions}>
+            <button
+              type="button"
+              onClick={() => navigate("/student")}
+              style={styles.button}
+            >
+              Back to dashboard
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/student/projects/new")
+              }
+              style={styles.addButton}
+            >
+              + Add project
+            </button>
+          </div>
         </header>
 
         <p style={styles.description}>
           Track selected projects and record your actual work.
           Selecting a project does not mean you have completed
-          the project or verified its skills.
+          it, and submitted evidence is not reviewed until a
+          reviewer checks it.
         </p>
 
+        {/* Success message */}
+
+        {message && (
+          <p style={styles.success} role="status">
+            {message}
+          </p>
+        )}
+
+        {/* Loading */}
+
         {loading && (
-          <section style={styles.card} aria-busy="true">
-            <p role="status">Loading your projects...</p>
+          <section
+            style={styles.card}
+            aria-busy="true"
+          >
+            <p role="status">
+              Loading your projects...
+            </p>
           </section>
         )}
+
+        {/* Error */}
 
         {!loading && error && (
           <section style={styles.card}>
@@ -147,27 +234,42 @@ export default function MyProjects() {
           </section>
         )}
 
-        {!loading && !error && projects.length === 0 && (
-          <section style={styles.card}>
-            <h2>No projects selected yet</h2>
+        {/* Empty state */}
 
-            <p style={styles.description}>
-              Open your skill-gap analysis and choose a
-              suggested project to start building practical
-              evidence for your skills.
-            </p>
+        {!loading &&
+          !error &&
+          projects.length === 0 && (
+            <section style={styles.empty}>
+              <h2>No projects yet</h2>
 
-            <button
-              type="button"
-              onClick={() =>
-                navigate("/student/skill-gaps")
-              }
-              style={styles.primaryButton}
-            >
-              View skill gaps
-            </button>
-          </section>
-        )}
+              <p style={styles.description}>
+                Add a project you have built, or choose one
+                from your skill-gap suggestions.
+              </p>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/student/projects/new")
+                }
+                style={styles.addButton}
+              >
+                Add project
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/student/skill-gaps")
+                }
+                style={styles.secondaryButton}
+              >
+                View skill gaps
+              </button>
+            </section>
+          )}
+
+        {/* Project list */}
 
         {!loading &&
           !error &&
@@ -188,11 +290,19 @@ export default function MyProjects() {
               project.liveDemoUrl
             );
 
-            const status = String(
-              project.status || "SELECTED"
+            const status =
+              STATUS_LABELS[project.status] ||
+              project.status ||
+              "Unknown";
+
+            const isManual =
+              project.sourceType === "MANUAL";
+
+            const skillEvidence = Array.isArray(
+              project.skillEvidence
             )
-              .split("_")
-              .join(" ");
+              ? project.skillEvidence
+              : [];
 
             const skills = Array.isArray(project.skills)
               ? project.skills
@@ -203,29 +313,87 @@ export default function MyProjects() {
                 key={project.studentProjectId}
                 style={styles.card}
               >
+                {/* Project title and badges */}
+
                 <div style={styles.projectHeader}>
                   <h2 style={styles.projectTitle}>
                     {project.title || "Untitled project"}
                   </h2>
 
-                  <span style={styles.statusBadge}>
-                    {status}
-                  </span>
+                  <div style={styles.badges}>
+                    <span
+                      style={
+                        isManual
+                          ? styles.manualBadge
+                          : styles.sourceBadge
+                      }
+                    >
+                      {isManual
+                        ? "Added by you"
+                        : "From suggestions"}
+                    </span>
+
+                    <span style={styles.statusBadge}>
+                      {status}
+                    </span>
+                  </div>
                 </div>
 
+                {/* Target role */}
+
                 <p style={styles.detail}>
-                  Target role:{" "}
+                  <strong>Target role:</strong>{" "}
                   <span style={styles.detailValue}>
-                    {project.roleTitle || "Not specified"}
+                    {project.roleTitle ||
+                      "Not specified"}
                   </span>
                 </p>
 
+                {/* Skills and evidence */}
+
                 <section>
                   <h3 style={styles.subheading}>
-                    Skills covered
+                    Skills and evidence status
                   </h3>
 
-                  {skills.length > 0 ? (
+                  {skillEvidence.length > 0 ? (
+                    <ul style={styles.skillList}>
+                      {skillEvidence.map(
+                        (item, index) => {
+                          const evidenceStatus =
+                            item.evidenceStatus ||
+                            "PLANNED";
+
+                          return (
+                            <li
+                              key={`${item.skillName}-${index}`}
+                              style={styles.skillItem}
+                            >
+                              <strong>
+                                {item.skillName}
+                              </strong>
+
+                              <span
+                                style={
+                                  evidenceStatus ===
+                                  "VERIFIED"
+                                    ? styles.evidenceVerified
+                                    : evidenceStatus ===
+                                      "USER_CONFIRMED"
+                                    ? styles.evidenceYes
+                                    : styles.evidenceNo
+                                }
+                              >
+                                {SKILL_EVIDENCE_LABELS[
+                                  evidenceStatus
+                                ] || evidenceStatus}
+                              </span>
+                            </li>
+                          );
+                        }
+                      )}
+                    </ul>
+                  ) : skills.length > 0 ? (
                     <div style={styles.skillList}>
                       {skills.map((skill, index) => (
                         <span
@@ -243,6 +411,8 @@ export default function MyProjects() {
                   )}
                 </section>
 
+                {/* Project description */}
+
                 {project.studentDescription && (
                   <section>
                     <h3 style={styles.subheading}>
@@ -255,10 +425,12 @@ export default function MyProjects() {
                   </section>
                 )}
 
+                {/* Evidence details */}
+
                 {project.evidenceText && (
                   <section style={styles.evidenceBox}>
                     <h3 style={styles.subheading}>
-                      Submitted evidence
+                      Evidence details
                     </h3>
 
                     <p style={styles.text}>
@@ -266,11 +438,14 @@ export default function MyProjects() {
                     </p>
 
                     <p style={styles.hint}>
-                      Student-provided evidence is not
-                      automatically independently verified.
+                      Submitted evidence is not
+                      independently verified unless a
+                      reviewer has reviewed it.
                     </p>
                   </section>
                 )}
+
+                {/* GitHub and live demo */}
 
                 {(githubUrl || liveDemoUrl) && (
                   <div style={styles.links}>
@@ -298,6 +473,8 @@ export default function MyProjects() {
                   </div>
                 )}
 
+                {/* Update evidence */}
+
                 <button
                   type="button"
                   onClick={() =>
@@ -307,7 +484,7 @@ export default function MyProjects() {
                   }
                   disabled={!validProjectId}
                   style={{
-                    ...styles.primaryButton,
+                    ...styles.evidenceButton,
                     ...(!validProjectId
                       ? styles.disabledButton
                       : {}),
@@ -330,6 +507,8 @@ export default function MyProjects() {
   );
 }
 
+// Styles
+
 const styles = {
   page: {
     minHeight: "100vh",
@@ -351,6 +530,12 @@ const styles = {
     alignItems: "center",
     gap: "16px",
     marginBottom: "16px",
+  },
+
+  headerActions: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "10px",
   },
 
   brand: {
@@ -376,7 +561,8 @@ const styles = {
     border: "1px solid #e2e8f0",
     borderRadius: "14px",
     background: "#ffffff",
-    boxShadow: "0 6px 18px rgba(15, 23, 42, 0.05)",
+    boxShadow:
+      "0 6px 18px rgba(15, 23, 42, 0.05)",
   },
 
   projectHeader: {
@@ -392,11 +578,36 @@ const styles = {
     fontSize: "23px",
   },
 
-  statusBadge: {
+  badges: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "8px",
+    height: "fit-content",
+  },
+
+  sourceBadge: {
     padding: "6px 10px",
     borderRadius: "20px",
     background: "#ede9fe",
     color: "#6d28d9",
+    fontSize: "12px",
+    fontWeight: 700,
+  },
+
+  manualBadge: {
+    padding: "6px 10px",
+    borderRadius: "20px",
+    background: "#dcfce7",
+    color: "#166534",
+    fontSize: "12px",
+    fontWeight: 700,
+  },
+
+  statusBadge: {
+    padding: "6px 10px",
+    borderRadius: "20px",
+    background: "#dbeafe",
+    color: "#1d4ed8",
     fontSize: "12px",
     fontWeight: 700,
   },
@@ -417,9 +628,18 @@ const styles = {
   },
 
   skillList: {
+    listStyle: "none",
+    padding: 0,
+    margin: 0,
+  },
+
+  skillItem: {
     display: "flex",
     flexWrap: "wrap",
-    gap: "8px",
+    justifyContent: "space-between",
+    gap: "12px",
+    padding: "10px 0",
+    borderBottom: "1px solid #f1f5f9",
   },
 
   skillBadge: {
@@ -428,6 +648,22 @@ const styles = {
     background: "#eff6ff",
     color: "#1d4ed8",
     fontSize: "13px",
+  },
+
+  evidenceYes: {
+    color: "#166534",
+    fontSize: "13px",
+  },
+
+  evidenceNo: {
+    color: "#92400e",
+    fontSize: "13px",
+  },
+
+  evidenceVerified: {
+    color: "#0369a1",
+    fontSize: "13px",
+    fontWeight: 600,
   },
 
   text: {
@@ -473,8 +709,30 @@ const styles = {
     cursor: "pointer",
   },
 
-  primaryButton: {
-    marginTop: "18px",
+  addButton: {
+    padding: "11px 16px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontWeight: 600,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  },
+
+  secondaryButton: {
+    marginLeft: "10px",
+    padding: "11px 16px",
+    border: "1px solid #2563eb",
+    borderRadius: "8px",
+    background: "#ffffff",
+    color: "#2563eb",
+    cursor: "pointer",
+  },
+
+  evidenceButton: {
+    display: "block",
+    marginTop: "16px",
     padding: "11px 16px",
     border: "none",
     borderRadius: "8px",
@@ -489,11 +747,26 @@ const styles = {
     cursor: "not-allowed",
   },
 
+  empty: {
+    marginTop: "20px",
+    padding: "24px",
+    borderRadius: "12px",
+    background: "#ffffff",
+  },
+
   error: {
     padding: "12px",
     borderRadius: "8px",
     background: "#fee2e2",
     color: "#b91c1c",
+    lineHeight: 1.5,
+  },
+
+  success: {
+    padding: "12px",
+    borderRadius: "8px",
+    background: "#dcfce7",
+    color: "#166534",
     lineHeight: 1.5,
   },
 };

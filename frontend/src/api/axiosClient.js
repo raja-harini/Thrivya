@@ -1,14 +1,19 @@
+
 import axios from "axios";
 
 const axiosClient = axios.create({
   baseURL:
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:8080/api",
+
+  // Do not set Content-Type globally.
+  // Axios/browser will handle JSON and FormData appropriately.
   headers: {
-    "Content-Type": "application/json",
+    Accept: "application/json",
   },
 });
 
+// Request interceptor
 axiosClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("thrivyaToken");
@@ -24,6 +29,7 @@ axiosClient.interceptors.request.use(
   }
 );
 
+// Response interceptor
 axiosClient.interceptors.response.use(
   (response) => {
     return response;

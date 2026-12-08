@@ -1,3 +1,4 @@
+
 package com.example.thrivya.service;
 
 import com.example.thrivya.dto.request.CreateSkillClaimRequest;
@@ -5,12 +6,16 @@ import com.example.thrivya.dto.response.CareerSkillResponse;
 import com.example.thrivya.model.*;
 import com.example.thrivya.repository.*;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.regex.Pattern;
 
 import static com.example.thrivya.service.EvidenceAccessService.error;
 
@@ -18,16 +23,20 @@ import static com.example.thrivya.service.EvidenceAccessService.error;
 @RequiredArgsConstructor
 public class SkillClaimService {
 
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
     private final SkillClaimRepository claimRepository;
     private final SkillRepository skillRepository;
     private final EvidenceAccessService access;
     private final EntityManager entityManager;
+    private final SkillClaimDeduplicationService deduplicationService;
 
     @Transactional
     public CareerSkillResponse create(
             String email,
             CreateSkillClaimRequest request
     ) {
+
         User student = access.requireActor(
                 email,
                 "STUDENT"
@@ -39,7 +48,8 @@ public class SkillClaimService {
                         error(
                                 HttpStatus.NOT_FOUND,
                                 "Skill not found"
-                        ));
+                        )
+                );
 
         validateSource(student.getId(), request);
 
@@ -55,7 +65,8 @@ public class SkillClaimService {
                             error(
                                     HttpStatus.NOT_FOUND,
                                     "Previous claim not found"
-                            ));
+                            )
+                    );
 
             if (!previous.getSkill().getId()
                     .equals(skill.getId())) {
@@ -76,6 +87,27 @@ public class SkillClaimService {
             }
         }
 
+        String normalizedClaimText = normalizeClaimText(
+                request.getClaimText()
+        );
+
+        // Keep one canonical current claim per student/skill. Different
+        // source records enrich its provenance instead of creating another card.
+        if (previous == null) {
+            SkillClaim currentClaim = deduplicationService.consolidateCurrent(
+                    student.getId(), skill.getId());
+            if (currentClaim != null) {
+                String sourceKey = request.getSourceType() + "#"
+                        + (request.getSourceRecordId() == null ? "manual" : request.getSourceRecordId());
+                currentClaim.mergeSourceProvenance(sourceKey + " | "
+                        + skill.getCanonicalName() + " | " + request.getClaimText().trim());
+                currentClaim.mergeClaimText(request.getClaimText().trim());
+                currentClaim.refreshPrimarySource(request.getSourceType(), request.getSourceRecordId());
+                claimRepository.save(currentClaim);
+                return toResponse(currentClaim);
+            }
+        }
+
         SkillClaim saved = claimRepository.saveAndFlush(
                 SkillClaim.builder()
                         .user(student)
@@ -86,6 +118,12 @@ public class SkillClaimService {
                         .sourceType(request.getSourceType())
                         .sourceRecordId(
                                 request.getSourceRecordId()
+                        )
+                        .sourceProvenance(
+                                request.getSourceType() + "#"
+                                        + (request.getSourceRecordId() == null ? "manual" : request.getSourceRecordId())
+                                        + " | " + skill.getCanonicalName()
+                                        + " | " + request.getClaimText().trim()
                         )
                         .supersedesClaim(previous)
                         .build()
@@ -108,6 +146,7 @@ public class SkillClaimService {
     public List<CareerSkillResponse> getMyClaims(
             String email
     ) {
+
         User student = access.requireActor(
                 email,
                 "STUDENT"
@@ -125,6 +164,7 @@ public class SkillClaimService {
     private CareerSkillResponse toResponse(
             SkillClaim claim
     ) {
+
         return CareerSkillResponse.builder()
                 .skillId(claim.getSkill().getId())
                 .skillName(
@@ -135,6 +175,8 @@ public class SkillClaimService {
                 .claimSourceType(
                         claim.getSourceType()
                 )
+                .claimSources(claim.getClaimSources())
+                .sourceProvenance(claim.getSourceProvenance())
                 .claimSourceRecordId(
                         claim.getSourceRecordId()
                 )
@@ -153,13 +195,21 @@ public class SkillClaimService {
                 .build();
     }
 
+    private String normalizeClaimText(String value) {
+        if (value == null) {
+            return "";
+        }
+        return WHITESPACE.matcher(value.trim().toLowerCase(Locale.ROOT))
+                .replaceAll(" ");
+    }
+
     /*
      * These are allowlisted JPQL entity names from
      * the earlier Thrivya implementation.
      *
      * Each source entity must have:
-     * id
-     * user
+     * - id
+     * - user
      *
      * MANUAL_INPUT does not require an external source.
      */
@@ -167,6 +217,7 @@ public class SkillClaimService {
             Long studentId,
             CreateSkillClaimRequest request
     ) {
+
         String entityName = switch (
                 request.getSourceType()
                 ) {
@@ -174,6 +225,7 @@ public class SkillClaimService {
             case "RESUME_TEXT" -> "Resume";
             case "MANUAL_PROGRESS" -> "SkillProgressUpdate";
             case "STUDENT_PROJECT" -> "StudentProject";
+            case "PROJECT_EVIDENCE" -> "ProjectEvidence";
             default -> throw error(
                     HttpStatus.BAD_REQUEST,
                     "Unsupported source type"
@@ -222,6 +274,7 @@ public class SkillClaimService {
                         "Source record not found for this student"
                 );
             }
+
         } catch (IllegalArgumentException exception) {
             throw error(
                     HttpStatus.CONFLICT,

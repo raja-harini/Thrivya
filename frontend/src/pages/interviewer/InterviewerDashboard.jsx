@@ -54,7 +54,7 @@ export default function InterviewerDashboard() {
     <CareerPage
       title="Technical interviewer workspace"
       backTo="/home"
-      description="Inspect assigned evidence and record accountable, scoped review decisions."
+      description="Manage assigned students, schedule interviews, review confidential candidate profiles and generate candidate-specific questions."
     >
       {loading && (
         <Notice>
@@ -106,24 +106,16 @@ export default function InterviewerDashboard() {
           )}
 
           <Notice>
-            Only approved interviewers with explicit student
-            assignments can access the review queue.
+            Only candidates assigned by a recruiter from the matching hiring organization are visible here.
           </Notice>
 
           <p>
-            Inspect the student’s original claim, supporting
-            artifacts, and contribution details. Record exactly
-            what the evidence supports, how you reviewed it,
-            and what remains unassessed.
+            Select an assigned student to access three separate workflows: interview scheduling, confidential candidate profile review, and role-specific question generation.
           </p>
 
           <div className="career-actions">
-            <Link
-              className="career-button"
-              to="/interviewer/evidence-reviews"
-            >
-              Open evidence review queue
-            </Link>
+            <Link className="career-button" to="/interviewer/evidence-reviews">Open evidence review queue</Link>
+            <Link className="career-button" to="/interviewer/candidates">View assigned students</Link>
           </div>
         </section>
       )}

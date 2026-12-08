@@ -1,3 +1,4 @@
+
 package com.example.thrivya.repository;
 
 import com.example.thrivya.model.SkillClaim;

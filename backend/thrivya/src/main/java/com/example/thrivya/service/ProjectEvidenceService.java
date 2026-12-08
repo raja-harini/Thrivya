@@ -17,6 +17,8 @@ public class ProjectEvidenceService {
     private final SkillRepository skillRepository;
     private final ProjectEvidenceRepository projectEvidenceRepository;
     private final ProjectEvidenceSkillRepository projectEvidenceSkillRepository;
+    private final SkillExtractionService skillExtractionService;
+    private final CareerClaimSyncService careerClaimSyncService;
 
     @Transactional
     public ProjectEvidence createProject(
@@ -71,20 +73,22 @@ public class ProjectEvidenceService {
                     continue;
                 }
 
-                Skill skill =
+                // Resolve aliases through the same canonicalizer used by
+                // resume and manual skill ingestion (e.g. JS/JavaScript).
+                Skill skill = skillExtractionService.resolveCanonicalSkill(
+                        skillName,
                         skillRepository
-                                .findByCanonicalNameIgnoreCase(
-                                        skillName.trim()
-                                )
-                                .orElseGet(() ->
-                                        skillRepository.save(
-                                                Skill.builder()
-                                                        .canonicalName(
-                                                                skillName.trim()
-                                                        )
-                                                        .build()
-                                        )
-                                );
+                );
+
+
+                boolean alreadyLinked = projectEvidenceSkillRepository
+                        .findAllByProjectEvidenceId(savedProject.getId())
+                        .stream()
+                        .anyMatch(link -> link.getSkill() != null
+                                && link.getSkill().getId().equals(skill.getId()));
+                if (alreadyLinked) {
+                    continue;
+                }
 
                 projectEvidenceSkillRepository.save(
                         ProjectEvidenceSkill.builder()
@@ -97,6 +101,7 @@ public class ProjectEvidenceService {
             }
         }
 
+        careerClaimSyncService.syncFromProfile(email);
         return savedProject;
     }
 

@@ -33,6 +33,7 @@ public class RoleService {
     private final ProfileSkillRepository profileSkillRepository;
     private final RoleRepository roleRepository;
     private final RoleSuggestionRepository suggestionRepository;
+    private final SkillGapService skillGapService;
 
     /**
      * Generates a maximum of five role suggestions
@@ -321,6 +322,9 @@ public class RoleService {
         });
 
         suggestionRepository.saveAll(suggestions);
+
+        // Role-specific gap analysis must reflect the newly selected role.
+        skillGapService.recalculateForCurrentRole(email);
 
         return SelectedRoleResponse.builder()
                 .profileId(profile.getId())

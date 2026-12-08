@@ -4,7 +4,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import { registerUser } from "../api/authApi";
+import { registerUser, registerInterviewer } from "../api/authApi";
 import "../styles/auth.css";
 
 const ACCOUNT_ROLES = [
@@ -31,21 +31,22 @@ const INITIAL_FORM_DATA = {
   email: "",
   password: "",
   accountRole: "STUDENT",
+  organizationName: "",
+  department: "",
+  placementStatus: "UNPLACED",
 };
+
+/*
+ * Allows Unicode letters with single ordinary spaces between
+ * name parts. The HTML pattern attribute performs whole-value
+ * matching. We use this RegExp directly for the submit validation.
+ */
+const NAME_PATTERN =
+  /^[\p{L}]+(?: [\p{L}]+)*$/u;
 
 function extractRegistrationError(error) {
   const responseData = error.response?.data;
 
-  /*
-   * Your backend returns field validation errors here:
-   *
-   * {
-   *   message: "Validation failed",
-   *   errors: {
-   *     accountRole: "Role is required"
-   *   }
-   * }
-   */
   if (
     responseData?.errors &&
     typeof responseData.errors === "object" &&
@@ -64,7 +65,8 @@ function extractRegistrationError(error) {
         );
 
         if (messages.length > 0) {
-          fieldErrors[field] = messages.join(" ");
+          fieldErrors[field] =
+            messages.join(" ");
         }
       }
     }
@@ -141,9 +143,16 @@ export default function Register() {
 
   function validateForm() {
     const errors = {};
+    const trimmedName = formData.userName.trim();
 
-    if (!formData.userName.trim()) {
+    if (!trimmedName) {
       errors.userName = "Full name is required.";
+    } else if (!NAME_PATTERN.test(trimmedName)) {
+      errors.userName =
+        "Use letters only, with one space between name parts. Numbers and punctuation are not allowed.";
+    } else if (trimmedName.length > 100) {
+      errors.userName =
+        "Name must not exceed 100 characters.";
     }
 
     if (!formData.email.trim()) {
@@ -151,18 +160,25 @@ export default function Register() {
     }
 
     /*
-     * Do not trim passwords:
-     * spaces may intentionally be part of a password.
+     * Do not trim a password. Spaces may intentionally be part
+     * of a password.
      */
     if (formData.password.length < 8) {
       errors.password =
         "Password must contain at least 8 characters.";
+    } else if (formData.password.length > 72) {
+      errors.password =
+        "Password must not exceed 72 characters.";
     }
 
     const validRole = ACCOUNT_ROLES.some(
       (role) =>
         role.value === formData.accountRole
     );
+
+    if (!formData.organizationName.trim()) errors.organizationName = "Organization name is required.";
+    if (["STUDENT", "TECH_INTERVIEWER"].includes(formData.accountRole) && !formData.department.trim()) errors.department = "Department is required.";
+    if (formData.accountRole === "STUDENT" && !["PLACED", "UNPLACED"].includes(formData.placementStatus)) errors.placementStatus = "Select a valid placement status.";
 
     if (!validRole) {
       errors.accountRole =
@@ -186,7 +202,9 @@ export default function Register() {
 
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
-      setError("Please correct the highlighted fields.");
+      setError(
+        "Please correct the highlighted fields."
+      );
       return;
     }
 
@@ -202,17 +220,21 @@ export default function Register() {
 
         password: formData.password,
 
-        /*
-         * Must match the current backend DTO field.
-         */
         accountRole: formData.accountRole,
+        organizationName: formData.organizationName.trim(),
+        ...( ["STUDENT", "TECH_INTERVIEWER"].includes(formData.accountRole) ? { department: formData.department.trim() } : {}),
+        ...(formData.accountRole === "STUDENT" ? { placementStatus: formData.placementStatus } : {}),
       };
 
-      await registerUser(payload);
+      if (formData.accountRole === "TECH_INTERVIEWER") {
+        await registerInterviewer({ ...payload, organizationName: formData.organizationName.trim() });
+      } else {
+        await registerUser(payload);
+      }
 
       /*
-       * Registration does not automatically log the user in.
-       * Do not store the returned registration JWT here.
+       * Keep your intended flow:
+       * registration succeeds → go to login.
        */
       navigate("/login", {
         replace: true,
@@ -223,8 +245,8 @@ export default function Register() {
       });
     } catch (requestError) {
       /*
-       * Do not log the complete Axios error object:
-       * its request configuration can contain the password.
+       * Avoid logging the complete Axios error because it may
+       * contain request data such as the password.
        */
       const registrationError =
         extractRegistrationError(requestError);
@@ -239,9 +261,20 @@ export default function Register() {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card">
-        <p className="brand">Thrivya</p>
+    <main className="auth-page auth-register-page">
+      <section className="auth-brand-panel" aria-label="Thrivya career intelligence platform">
+        <div className="auth-brand-copy">
+          <span className="auth-kicker">A SMARTER WAY TO GROW</span>
+          <h2>Your journey.<br /><em>Your evidence.</em><br />Your opportunity.</h2>
+          <p>Connect learning, skills, career insights and people through one purposeful platform.</p>
+          <div className="auth-feature-pills"><span>Resume intelligence</span><span>Skill-gap insights</span><span>Career pathways</span><span>Evidence-led profiles</span></div>
+        </div>
+        <div className="auth-logo-stage"><div className="auth-logo-glow" /><img src="/thrivya-logo.webp" alt="THRIVYA official logo" /></div>
+        <div className="auth-brand-footer"><span>LEARN WITH DIRECTION</span><i /> <span>GROW WITH PROOF</span></div>
+      </section>
+      <section className="auth-form-side">
+      <section className="auth-card auth-register-card">
+        <p className="brand">THRIVYA</p>
 
         <h1>Create your account</h1>
 
@@ -275,8 +308,11 @@ export default function Register() {
               type="text"
               value={formData.userName}
               onChange={handleChange}
-              placeholder="Enter your full name"
+              placeholder="Example: Santhosh T"
               autoComplete="name"
+              maxLength={100}
+              pattern="[\p{L}]+( [\p{L}]+)*"
+              title="Use letters only, with one space between name parts. Numbers and punctuation are not allowed."
               disabled={loading}
               required
               aria-invalid={
@@ -285,16 +321,24 @@ export default function Register() {
               aria-describedby={
                 fieldErrors.userName
                   ? "userName-error"
-                  : undefined
+                  : "userName-help"
               }
             />
 
-            {fieldErrors.userName && (
+            {fieldErrors.userName ? (
               <p
                 id="userName-error"
                 className="field-error"
               >
                 {fieldErrors.userName}
+              </p>
+            ) : (
+              <p
+                id="userName-help"
+                className="field-help"
+              >
+                Letters and single spaces only. For example:
+                Santhosh T.
               </p>
             )}
           </div>
@@ -312,6 +356,7 @@ export default function Register() {
               onChange={handleChange}
               placeholder="Enter your email"
               autoComplete="email"
+              maxLength={254}
               disabled={loading}
               required
               aria-invalid={
@@ -345,9 +390,10 @@ export default function Register() {
               type="password"
               value={formData.password}
               onChange={handleChange}
-              placeholder="Minimum 8 characters"
+              placeholder="8 to 72 characters"
               autoComplete="new-password"
               minLength={8}
+              maxLength={72}
               disabled={loading}
               required
               aria-invalid={
@@ -411,6 +457,31 @@ export default function Register() {
             )}
           </div>
 
+          <div className="form-group">
+            <label htmlFor="organizationName">{["STUDENT", "PLACEMENT_CELL"].includes(formData.accountRole) ? "College / Institution name" : "Company / Hiring organization"}</label>
+            <input id="organizationName" name="organizationName" value={formData.organizationName} onChange={handleChange} maxLength={180} required disabled={loading} placeholder={["STUDENT", "PLACEMENT_CELL"].includes(formData.accountRole) ? "Enter your college name" : "Enter your company name"} />
+            {fieldErrors.organizationName && <p className="field-error">{fieldErrors.organizationName}</p>}
+          </div>
+
+          {["STUDENT", "TECH_INTERVIEWER"].includes(formData.accountRole) && (
+            <div className="form-group">
+              <label htmlFor="department">Department</label>
+              <input id="department" name="department" value={formData.department} onChange={handleChange} maxLength={120} required disabled={loading} placeholder="e.g. CSE, IT, ECE" />
+              {fieldErrors.department && <p className="field-error">{fieldErrors.department}</p>}
+            </div>
+          )}
+
+          {formData.accountRole === "STUDENT" && (
+            <div className="form-group">
+              <label htmlFor="placementStatus">Placement status</label>
+              <select id="placementStatus" name="placementStatus" value={formData.placementStatus} onChange={handleChange} required disabled={loading}>
+                <option value="UNPLACED">Unplaced</option>
+                <option value="PLACED">Placed</option>
+              </select>
+              {fieldErrors.placementStatus && <p className="field-error">{fieldErrors.placementStatus}</p>}
+            </div>
+          )}
+
           <button
             type="submit"
             className="primary-button"
@@ -431,6 +502,8 @@ export default function Register() {
             Login here
           </Link>
         </p>
+      </section>
+      <p className="auth-side-note">Already part of Thrivya? Sign in to continue.</p>
       </section>
     </main>
   );

@@ -4,6 +4,7 @@ import com.example.thrivya.dto.request.CreateProfileShareRequest;
 import com.example.thrivya.dto.response.ProfileShareResponse;
 import com.example.thrivya.model.*;
 import com.example.thrivya.repository.ProfileShareGrantRepository;
+import com.example.thrivya.repository.JobDescriptionRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import static com.example.thrivya.service.EvidenceAccessService.error;
 public class ProfileShareService {
 
     private final ProfileShareGrantRepository shareRepository;
+    private final JobDescriptionRepository jobRepository;
     private final EvidenceAccessService access;
     private final EntityManager entityManager;
 
@@ -47,16 +49,14 @@ public class ProfileShareService {
                 LockModeType.PESSIMISTIC_WRITE
         );
 
-        User recruiter =
-                access.requireApprovedRecruiter(
-                        request.getRecruiterId()
-                );
-
+        JobDescription job = jobRepository.findById(request.getJobDescriptionId())
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Job opportunity not found"));
+        if (!"OPEN".equalsIgnoreCase(job.getStatus())) {
+            throw error(HttpStatus.GONE, "This job opportunity is no longer accepting profile shares");
+        }
+        User recruiter = access.requireApprovedRecruiter(job.getRecruiter().getId());
         if (student.getId().equals(recruiter.getId())) {
-            throw error(
-                    HttpStatus.BAD_REQUEST,
-                    "A student cannot share with themselves"
-            );
+            throw error(HttpStatus.BAD_REQUEST, "A student cannot share with themselves");
         }
 
         Instant now = Instant.now();
@@ -90,11 +90,8 @@ public class ProfileShareService {
          * Permissions are never unioned across old grants.
          */
         List<ProfileShareGrant> existing =
-                shareRepository.findActiveGrants(
-                        student.getId(),
-                        recruiter.getId(),
-                        now
-                );
+                shareRepository.findActiveGrantsForStudentRecruiterAndJob(
+                        student.getId(), recruiter.getId(), job.getId(), now);
 
         for (ProfileShareGrant grant : existing) {
             grant.revoke();
@@ -116,6 +113,7 @@ public class ProfileShareService {
                         ProfileShareGrant.builder()
                                 .student(student)
                                 .recruiter(recruiter)
+                                .jobDescription(job)
                                 .shareSkillClaims(
                                         request.isShareSkillClaims()
                                 )
@@ -136,10 +134,23 @@ public class ProfileShareService {
                 "PROFILE_SHARE_GRANT",
                 saved.getId(),
                 "PROFILE_SHARED",
-                "Student granted time-limited access to the current permitted career profile."
+                "Student granted time-limited access to this specific company job opportunity and its permitted career profile scope."
         );
 
         return access.toShareResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.example.thrivya.dto.response.RecruiterJobResponse> getShareableJobs(String email) {
+        access.requireActor(email, "STUDENT");
+        return jobRepository.findAllByStatusOrderByCreatedAtDesc("OPEN").stream()
+                .filter(job -> {
+                    try { access.requireApprovedRecruiter(job.getRecruiter().getId()); return true; }
+                    catch (org.springframework.web.server.ResponseStatusException ex) { return false; }
+                })
+                .filter(job -> job.getCompanyName() != null && !job.getCompanyName().isBlank())
+                .map(com.example.thrivya.dto.response.RecruiterJobResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -204,27 +215,43 @@ public class ProfileShareService {
     }
 
     @Transactional(readOnly = true)
+    public ProfileShareGrant requireActiveGrantById(User recruiter, Long shareId, Long jobId) {
+        access.requireApprovedRecruiter(recruiter.getId());
+        ProfileShareGrant grant = shareRepository.findByIdAndRecruiter_Id(shareId, recruiter.getId())
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Shared profile not found"));
+        if (jobId == null || grant.getJobDescription() == null
+                || !jobId.equals(grant.getJobDescription().getId())
+                || !grant.isActiveAt(Instant.now())) {
+            throw error(HttpStatus.NOT_FOUND, "Shared profile not found");
+        }
+        return grant;
+    }
+
+    @Transactional(readOnly = true)
     public ProfileShareGrant requireActiveGrant(
             User recruiter,
-            Long studentId
+            Long studentId,
+            Long jobId
     ) {
         access.requireApprovedRecruiter(
                 recruiter.getId()
         );
 
-        access.requireStudent(studentId);
-
-        List<ProfileShareGrant> active =
-                shareRepository.findActiveGrants(
-                        studentId,
-                        recruiter.getId(),
-                        Instant.now()
-                );
+        /*
+         * Query the grant before loading the student record.
+         * A recruiter without a grant receives the same 404 for an
+         * existing or non-existing student ID, reducing account enumeration.
+         */
+        if (jobId == null) {
+            throw error(HttpStatus.NOT_FOUND, "Shared profile not found");
+        }
+        List<ProfileShareGrant> active = shareRepository.findActiveGrantsForStudentRecruiterAndJob(
+                studentId, recruiter.getId(), jobId, Instant.now());
 
         if (active.isEmpty()) {
             throw error(
-                    HttpStatus.FORBIDDEN,
-                    "No active sharing permission for this student"
+                    HttpStatus.NOT_FOUND,
+                    "Shared profile not found"
             );
         }
 

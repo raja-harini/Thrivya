@@ -4,27 +4,15 @@ import com.example.thrivya.dto.response.ProfileInputResponse;
 import com.example.thrivya.dto.response.ResumeHistoryResponse;
 import com.example.thrivya.dto.response.ResumeVersionResponse;
 import com.example.thrivya.dto.response.SkillResponse;
-import com.example.thrivya.model.CareerProfile;
-import com.example.thrivya.model.InputMode;
-import com.example.thrivya.model.ProfileSkill;
-import com.example.thrivya.model.Resume;
-import com.example.thrivya.model.Skill;
-import com.example.thrivya.model.User;
-import com.example.thrivya.repository.CareerProfileRepository;
-import com.example.thrivya.repository.ProfileSkillRepository;
-import com.example.thrivya.repository.ResumeRepository;
-import com.example.thrivya.repository.SkillRepository;
-import com.example.thrivya.repository.UserRepository;
+import com.example.thrivya.model.*;
+import com.example.thrivya.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,63 +21,52 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final CareerProfileRepository profileRepository;
     private final ResumeRepository resumeRepository;
-    private final SkillRepository skillRepository;
     private final ProfileSkillRepository profileSkillRepository;
     private final SkillExtractionService skillExtractionService;
     private final ResumeFileService resumeFileService;
     private final SkillGapService skillGapService;
+    private final ProfileSkillPersistenceService profileSkillPersistenceService;
+    private final CareerClaimSyncService careerClaimSyncService;
 
-    /*
-     * Manual skill input.
-     */
     @Transactional
     public ProfileInputResponse saveManualSkills(
             String email,
             String skillsText
     ) {
+        List<SkillExtractionService.ExtractedSkill> extractedSkills =
+                skillExtractionService.extractFromManualText(skillsText);
+
+        if (extractedSkills.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Enter at least one skill before saving"
+            );
+        }
+
         User user = getUser(email);
 
         CareerProfile profile =
-                getOrCreateProfile(
-                        user,
-                        InputMode.MANUAL_SKILLS
-                );
+                getOrCreateProfile(user, InputMode.MANUAL_SKILLS);
 
-        profile.setInputMode(
-                InputMode.MANUAL_SKILLS
-        );
+        profile.setInputMode(InputMode.MANUAL_SKILLS);
+        profileRepository.saveAndFlush(profile);
 
-        CareerProfile savedProfile =
-                profileRepository.save(profile);
-
-        List<SkillExtractionService.ExtractedSkill>
-                extractedSkills =
-                skillExtractionService
-                        .extractFromManualText(
-                                skillsText
-                        );
-
-        replaceCurrentProfileSkills(
-                savedProfile,
+        profileSkillPersistenceService.mergeManualSkills(
+                profile,
                 extractedSkills
         );
 
-        recalculateSkillGapsIfRoleExists(
-                email,
-                savedProfile
-        );
+        // Keep career claims/provenance in sync immediately after manual input.
+        careerClaimSyncService.syncFromProfile(email);
+        recalculateSkillGapsIfRoleExists(email, profile);
 
         return buildProfileResponse(
-                savedProfile,
+                profile,
                 getActiveResume(user.getId()),
                 InputMode.MANUAL_SKILLS,
-                "Manual skills saved successfully"
+                "Skills added successfully. Existing skills were preserved."
         );
     }
 
-    /*
-     * Resume upload and version creation.
-     */
     @Transactional
     public ProfileInputResponse saveResume(
             String email,
@@ -97,475 +74,309 @@ public class ProfileService {
     ) {
         User user = getUser(email);
 
-        CareerProfile profile =
-                getOrCreateProfile(
-                        user,
-                        InputMode.RESUME_UPLOAD
-                );
-
-        profile.setInputMode(
-                InputMode.RESUME_UPLOAD
-        );
-
-        CareerProfile savedProfile =
-                profileRepository.save(profile);
-
         ResumeFileService.StoredResume storedResume =
                 resumeFileService.saveAndExtract(file);
 
-        /*
-         * Mark previous versions as inactive.
-         * Do not delete them.
-         */
-        deactivateOldResumes(user.getId());
+        try {
+            if (storedResume.extractedText() == null
+                    || storedResume.extractedText().isBlank()) {
+                throw new IllegalArgumentException(
+                        "No readable resume text was found. "
+                                + "Upload a text-based PDF or DOCX. "
+                                + "Scanned PDFs require OCR."
+                );
+            }
 
-        int nextVersion =
-                getNextResumeVersion(user.getId());
+            /*
+             * IMPORTANT: extract and validate skills BEFORE changing the
+             * profile input mode, deactivating the old resume, or saving
+             * the new resume as active. A failed extraction must leave
+             * the previous profile/resume unchanged.
+             */
+            List<SkillExtractionService.ExtractedSkill> extractedSkills =
+                    skillExtractionService.extractFromResumeText(
+                            storedResume.extractedText()
+                    );
 
-        Resume newResume =
-                Resume.builder()
-                        .user(user)
-                        .versionNumber(nextVersion)
-                        .originalFileName(
-                                storedResume.originalFileName()
-                        )
-                        .storedFileName(
-                                storedResume.storedFileName()
-                        )
-                        .filePath(
-                                storedResume.filePath()
-                        )
-                        .contentType(
-                                storedResume.contentType()
-                        )
-                        .extractedText(
-                                storedResume.extractedText()
-                        )
-                        .active(true)
-                        .build();
+            if (extractedSkills == null || extractedSkills.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Readable resume text was found, but no supported "
+                                + "skills could be identified. Please check that "
+                                + "your resume has a clear Skills/Technical Skills "
+                                + "section, or add skills manually. Your existing "
+                                + "active resume and profile were preserved."
+                );
+            }
 
-        Resume savedResume =
-                resumeRepository.save(newResume);
+            CareerProfile profile =
+                    getOrCreateProfile(user, InputMode.RESUME_UPLOAD);
 
-        List<SkillExtractionService.ExtractedSkill>
-                extractedSkills =
-                skillExtractionService
-                        .extractFromResumeText(
-                                storedResume.extractedText()
-                        );
+            int nextVersion = getNextResumeVersion(user.getId());
 
-        replaceCurrentProfileSkills(
-                savedProfile,
-                extractedSkills
-        );
+            Resume savedResume = resumeRepository.saveAndFlush(
+                    Resume.builder()
+                            .user(user)
+                            .versionNumber(nextVersion)
+                            .originalFileName(storedResume.originalFileName())
+                            .storedFileName(storedResume.storedFileName())
+                            .filePath(storedResume.filePath())
+                            .contentType(storedResume.contentType())
+                            .extractedText(storedResume.extractedText())
+                            .active(false)
+                            .build()
+            );
 
-        /*
-         * Recalculate only if the student has already selected
-         * a career role.
-         */
-        recalculateSkillGapsIfRoleExists(
-                email,
-                savedProfile
-        );
+            /*
+             * Persist the new skill set first. If this fails, the
+             * transaction rolls back and the old active resume remains.
+             */
+            profileSkillPersistenceService.refreshResumeSkills(
+                    profile,
+                    extractedSkills
+            );
 
-        return buildProfileResponse(
-                savedProfile,
-                savedResume,
-                InputMode.RESUME_UPLOAD,
-                "Resume version "
-                        + savedResume.getVersionNumber()
-                        + " uploaded and skills extracted successfully"
-        );
+            profile.setInputMode(InputMode.RESUME_UPLOAD);
+            profileRepository.saveAndFlush(profile);
+
+            /*
+             * Activate the new resume only after the extraction and
+             * profile-skill refresh have succeeded.
+             */
+            deactivateOldResumes(user.getId());
+            savedResume.setActive(true);
+            savedResume = resumeRepository.saveAndFlush(savedResume);
+
+            // Sync only after the new resume is active, so the primary
+            // resume source reference and excerpt point to the current version.
+            careerClaimSyncService.syncFromProfile(email);
+            recalculateSkillGapsIfRoleExists(email, profile);
+
+            return buildProfileResponse(
+                    profile,
+                    savedResume,
+                    InputMode.RESUME_UPLOAD,
+                    "Resume version "
+                            + savedResume.getVersionNumber()
+                            + " uploaded successfully. "
+                            + extractedSkills.size()
+                            + " resume skill(s) were detected. "
+                            + "Resume-derived skills were refreshed while "
+                            + "manual skills and learning-progress records "
+                            + "were preserved."
+            );
+
+        } catch (RuntimeException exception) {
+            /*
+             * Database changes roll back because the exception escapes
+             * this @Transactional method. Also remove the newly stored
+             * file, which is outside the database transaction.
+             */
+            resumeFileService.deleteStoredResume(storedResume);
+            throw exception;
+        }
     }
 
-    /*
-     * Get current active profile.
-     */
     @Transactional(readOnly = true)
-    public ProfileInputResponse getCurrentProfile(
-            String email
-    ) {
+    public ProfileInputResponse getCurrentProfile(String email) {
         User user = getUser(email);
 
         CareerProfile profile =
-                profileRepository
-                        .findByUserIdWithSelectedRole(
-                                user.getId()
-                        )
+                profileRepository.findByUserIdWithSelectedRole(user.getId())
                         .orElseThrow(() ->
                                 new IllegalArgumentException(
                                         "Career profile not found"
                                 )
                         );
 
-        Resume activeResume =
-                getActiveResume(user.getId());
-
         return buildProfileResponse(
                 profile,
-                activeResume,
+                getActiveResume(user.getId()),
                 profile.getInputMode(),
                 "Current profile loaded successfully"
         );
     }
 
-    /*
-     * Get all uploaded resume versions.
-     */
     @Transactional(readOnly = true)
-    public ResumeHistoryResponse getResumeHistory(
-            String email
-    ) {
+    public ResumeHistoryResponse getResumeHistory(String email) {
         User user = getUser(email);
 
         List<Resume> resumes =
-                resumeRepository
-                        .findAllByUserIdOrderByVersionNumberDesc(
-                                user.getId()
-                        );
+                resumeRepository.findAllByUserIdOrderByVersionNumberDesc(
+                        user.getId()
+                );
 
-        List<ResumeVersionResponse> versions =
-                resumes.stream()
-                        .filter(Objects::nonNull)
-                        .map(resume ->
-                                ResumeVersionResponse.builder()
-                                        .resumeId(
-                                                resume.getId()
-                                        )
-                                        .versionNumber(
-                                                resume.getVersionNumber()
-                                        )
-                                        .originalFileName(
-                                                resume.getOriginalFileName()
-                                        )
-                                        .uploadedAt(
-                                                resume.getUploadedAt()
-                                        )
-                                        .active(
-                                                Boolean.TRUE.equals(
-                                                        resume.getActive()
-                                                )
-                                        )
-                                        .build()
-                        )
-                        .toList();
+        List<ResumeVersionResponse> versions = resumes.stream()
+                .filter(Objects::nonNull)
+                .map(resume ->
+                        ResumeVersionResponse.builder()
+                                .resumeId(resume.getId())
+                                .versionNumber(resume.getVersionNumber())
+                                .originalFileName(resume.getOriginalFileName())
+                                .uploadedAt(resume.getUploadedAt())
+                                .active(Boolean.TRUE.equals(resume.getActive()))
+                                .build()
+                )
+                .toList();
 
-        Resume activeResume =
-                resumes.stream()
-                        .filter(Objects::nonNull)
-                        .filter(resume ->
-                                Boolean.TRUE.equals(
-                                        resume.getActive()
-                                )
-                        )
-                        .findFirst()
-                        .orElse(null);
+        Resume activeResume = resumes.stream()
+                .filter(Objects::nonNull)
+                .filter(resume -> Boolean.TRUE.equals(resume.getActive()))
+                .findFirst()
+                .orElse(null);
 
         return ResumeHistoryResponse.builder()
                 .activeResumeId(
-                        activeResume == null
-                                ? null
-                                : activeResume.getId()
+                        activeResume == null ? null : activeResume.getId()
                 )
                 .activeVersionNumber(
                         activeResume == null
                                 ? null
-                                : activeResume
-                                .getVersionNumber()
+                                : activeResume.getVersionNumber()
                 )
                 .versions(versions)
                 .build();
     }
 
-    /*
-     * Build a DTO while the transaction is active.
-     * This prevents lazy proxy errors.
-     */
     private ProfileInputResponse buildProfileResponse(
             CareerProfile profile,
             Resume resume,
             InputMode inputMode,
             String message
     ) {
-        List<SkillResponse> skills =
-                getSkillResponses(profile.getId());
-
-        Long selectedRoleId =
-                null;
-
-        String selectedRoleTitle =
-                null;
+        Long selectedRoleId = null;
+        String selectedRoleTitle = null;
 
         if (profile.getSelectedRole() != null) {
-            selectedRoleId =
-                    profile.getSelectedRole().getId();
-
-            selectedRoleTitle =
-                    profile.getSelectedRole().getTitle();
+            selectedRoleId = profile.getSelectedRole().getId();
+            selectedRoleTitle = profile.getSelectedRole().getTitle();
         }
 
         return ProfileInputResponse.builder()
                 .profileId(profile.getId())
-                .resumeId(
-                        resume == null
-                                ? null
-                                : resume.getId()
-                )
-                .inputMode(
-                        inputMode == null
-                                ? null
-                                : inputMode.name()
-                )
+                .resumeId(resume == null ? null : resume.getId())
+                .inputMode(inputMode == null ? null : inputMode.name())
                 .fileName(
-                        resume == null
-                                ? null
-                                : resume.getOriginalFileName()
+                        resume == null ? null : resume.getOriginalFileName()
                 )
                 .extractedText(
-                        resume == null
-                                ? null
-                                : resume.getExtractedText()
+                        resume == null ? null : resume.getExtractedText()
                 )
-                .desiredRole(
-                        profile.getDesiredRole()
-                )
+                .desiredRole(profile.getDesiredRole())
                 .selectedRoleId(selectedRoleId)
                 .selectedRoleTitle(selectedRoleTitle)
-                .skills(skills)
+                .skills(getSkillResponses(profile.getId()))
                 .message(message)
                 .build();
     }
 
-    /*
-     * Mark all previous resumes inactive.
-     */
-    private void deactivateOldResumes(
-            Long userId
-    ) {
+    private void deactivateOldResumes(Long userId) {
         List<Resume> oldResumes =
-                resumeRepository
-                        .findAllByUserIdOrderByVersionNumberDesc(
-                                userId
-                        );
+                resumeRepository.findAllByUserIdOrderByVersionNumberDesc(
+                        userId
+                );
 
-        if (oldResumes.isEmpty()) {
-            return;
-        }
-
-        oldResumes.forEach(resume ->
-                resume.setActive(false)
-        );
+        oldResumes.forEach(resume -> resume.setActive(false));
 
         resumeRepository.saveAll(oldResumes);
         resumeRepository.flush();
     }
 
-    /*
-     * Generate the next resume version number.
-     */
-    private int getNextResumeVersion(
-            Long userId
-    ) {
-        long totalVersions =
-                resumeRepository.countByUserId(userId);
+    private int getNextResumeVersion(Long userId) {
+        int maximumVersion =
+                resumeRepository.findAllByUserIdOrderByVersionNumberDesc(userId)
+                        .stream()
+                        .map(Resume::getVersionNumber)
+                        .filter(Objects::nonNull)
+                        .mapToInt(Integer::intValue)
+                        .max()
+                        .orElse(0);
 
-        return Math.toIntExact(totalVersions + 1);
+        return Math.addExact(maximumVersion, 1);
     }
 
-    /*
-     * Load the latest active resume.
-     */
-    private Resume getActiveResume(
-            Long userId
-    ) {
+    private Resume getActiveResume(Long userId) {
         return resumeRepository
-                .findFirstByUserIdAndActiveTrueOrderByVersionNumberDesc(
-                        userId
-                )
+                .findFirstByUserIdAndActiveTrueOrderByVersionNumberDesc(userId)
                 .orElse(null);
     }
 
-    /*
-     * Recalculate gaps only after role selection.
-     */
     private void recalculateSkillGapsIfRoleExists(
             String email,
             CareerProfile profile
     ) {
-        if (profile.getSelectedRole() == null) {
-            return;
+        if (profile.getSelectedRole() != null) {
+            skillGapService.recalculateForCurrentRole(email);
         }
-
-        skillGapService.recalculateForCurrentRole(
-                email
-        );
     }
 
     /*
-     * Replace current active skills.
-     * Historical resume and progress records remain preserved.
+     * Source-specific ProfileSkill rows are provenance records, not separate
+     * skill cards. Return one API skill per canonical Skill ID and combine
+     * distinct source labels/evidence into that row.
      */
-    private void replaceCurrentProfileSkills(
-            CareerProfile profile,
-            List<SkillExtractionService.ExtractedSkill>
-                    extractedSkills
-    ) {
-        if (profile == null
-                || profile.getId() == null) {
-            throw new IllegalArgumentException(
-                    "Career profile is required"
-            );
-        }
-
-        profileSkillRepository.deleteAllByProfileId(
-                profile.getId()
-        );
-
-        profileSkillRepository.flush();
-
-        LinkedHashMap<
-                String,
-                SkillExtractionService.ExtractedSkill
-                > uniqueSkills =
-                new LinkedHashMap<>();
-
-        if (extractedSkills != null) {
-            for (
-                    SkillExtractionService.ExtractedSkill
-                            extractedSkill
-                    : extractedSkills
-            ) {
-                if (extractedSkill == null
-                        || extractedSkill.name() == null
-                        || extractedSkill.name().isBlank()) {
-                    continue;
-                }
-
-                String key =
-                        extractedSkill.name()
-                                .trim()
-                                .toLowerCase(
-                                        Locale.ROOT
-                                );
-
-                SkillExtractionService.ExtractedSkill
-                        existingSkill =
-                        uniqueSkills.get(key);
-
-                if (existingSkill == null
-                        || confidenceOf(extractedSkill)
-                        > confidenceOf(existingSkill)) {
-                    uniqueSkills.put(
-                            key,
-                            extractedSkill
-                    );
-                }
-            }
-        }
-
-        for (
-                SkillExtractionService.ExtractedSkill
-                        extractedSkill
-                : uniqueSkills.values()
-        ) {
-            Skill skill =
-                    skillRepository
-                            .findByCanonicalNameIgnoreCase(
-                                    extractedSkill.name()
-                            )
-                            .orElseGet(() ->
-                                    skillRepository.save(
-                                            Skill.builder()
-                                                    .canonicalName(
-                                                            extractedSkill.name()
-                                                    )
-                                                    .build()
-                                    )
-                            );
-
-            ProfileSkill profileSkill =
-                    ProfileSkill.builder()
-                            .profile(profile)
-                            .skill(skill)
-                            .source(
-                                    extractedSkill.source()
-                            )
-                            .confidence(
-                                    extractedSkill.confidence()
-                            )
-                            .evidenceText(
-                                    extractedSkill.evidenceText()
-                            )
-                            .build();
-
-            profileSkillRepository.save(
-                    profileSkill
-            );
-        }
-
-        profileSkillRepository.flush();
-    }
-
-    /*
-     * Convert active profile skills to response DTOs.
-     */
-    private List<SkillResponse> getSkillResponses(
-            Long profileId
-    ) {
-        return profileSkillRepository
-                .findAllByProfileId(profileId)
+    private List<SkillResponse> getSkillResponses(Long profileId) {
+        Map<Long, List<ProfileSkill>> bySkill = profileSkillRepository
+                .findAllByProfileIdWithSkill(profileId)
                 .stream()
                 .filter(Objects::nonNull)
-                .filter(profileSkill ->
-                        profileSkill.getSkill() != null
-                )
+                .filter(item -> item.getSkill() != null && item.getSkill().getId() != null)
+                .collect(Collectors.groupingBy(
+                        item -> item.getSkill().getId(),
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        return bySkill.values().stream()
                 .map(this::toSkillResponse)
                 .toList();
     }
 
-    private SkillResponse toSkillResponse(
-            ProfileSkill profileSkill
-    ) {
+    private SkillResponse toSkillResponse(List<ProfileSkill> items) {
+        ProfileSkill first = items.get(0);
+        String sources = items.stream()
+                .map(ProfileSkill::getSource)
+                .filter(Objects::nonNull)
+                .flatMap(source -> Arrays.stream(source.split(",")))
+                .map(String::trim)
+                .filter(source -> !source.isBlank())
+                .distinct()
+                .collect(Collectors.joining(", "));
+        Double confidence = items.stream()
+                .filter(item -> "RESUME_TEXT".equalsIgnoreCase(item.getSource()))
+                .map(ProfileSkill::getConfidence)
+                .filter(Objects::nonNull)
+                .max(Double::compareTo)
+                .orElse(null);
+        String evidence = items.stream()
+                .map(ProfileSkill::getEvidenceText)
+                .filter(Objects::nonNull)
+                .flatMap(text -> Arrays.stream(text.split("\\R")))
+                .map(String::trim)
+                .filter(line -> !line.isBlank())
+                .distinct()
+                .collect(Collectors.joining("\n"));
+
         return SkillResponse.builder()
-                .name(
-                        profileSkill
-                                .getSkill()
-                                .getCanonicalName()
-                )
-                .source(
-                        profileSkill.getSource()
-                )
-                .confidence(
-                        profileSkill.getConfidence()
-                )
-                .evidenceText(
-                        profileSkill.getEvidenceText()
-                )
+                .name(first.getSkill().getCanonicalName())
+                .source(sources)
+                .confidence(confidence)
+                .evidenceText(evidence.isBlank() ? null : evidence)
                 .build();
     }
 
-    /*
-     * Create or retrieve a profile.
-     */
     private CareerProfile getOrCreateProfile(
             User user,
             InputMode inputMode
     ) {
-        Optional<CareerProfile> existingProfile =
-                profileRepository.findByUserId(
-                        user.getId()
+        return profileRepository.findByUserId(user.getId())
+                .orElseGet(() ->
+                        profileRepository.saveAndFlush(
+                                CareerProfile.builder()
+                                        .user(user)
+                                        .inputMode(inputMode)
+                                        .build()
+                        )
                 );
-
-        if (existingProfile.isPresent()) {
-            return existingProfile.get();
-        }
-
-        return profileRepository.save(
-                CareerProfile.builder()
-                        .user(user)
-                        .inputMode(inputMode)
-                        .build()
-        );
     }
 
     private User getUser(String email) {
@@ -575,22 +386,5 @@ public class ProfileService {
                                 "Authenticated user not found"
                         )
                 );
-    }
-
-    private double confidenceOf(
-            SkillExtractionService.ExtractedSkill skill
-    ) {
-        if (skill == null
-                || skill.confidence() == null) {
-            return 0.0;
-        }
-
-        return Math.max(
-                0.0,
-                Math.min(
-                        1.0,
-                        skill.confidence()
-                )
-        );
     }
 }

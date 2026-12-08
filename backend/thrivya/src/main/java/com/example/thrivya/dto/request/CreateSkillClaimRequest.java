@@ -24,8 +24,8 @@ public class CreateSkillClaimRequest {
 
     @NotBlank(message = "Source type is required")
     @Pattern(
-            regexp = "RESUME_TEXT|MANUAL_INPUT|MANUAL_PROGRESS|STUDENT_PROJECT",
-            message = "Source type must be RESUME_TEXT, MANUAL_INPUT, MANUAL_PROGRESS, or STUDENT_PROJECT"
+            regexp = "RESUME_TEXT|MANUAL_INPUT|MANUAL_PROGRESS|STUDENT_PROJECT|PROJECT_EVIDENCE",
+            message = "Source type must be RESUME_TEXT, MANUAL_INPUT, MANUAL_PROGRESS, STUDENT_PROJECT, or PROJECT_EVIDENCE"
     )
     private String sourceType;
 
@@ -46,7 +46,8 @@ public class CreateSkillClaimRequest {
         return switch (sourceType) {
             case "RESUME_TEXT",
                  "MANUAL_PROGRESS",
-                 "STUDENT_PROJECT" -> sourceRecordId != null;
+                 "STUDENT_PROJECT",
+                 "PROJECT_EVIDENCE" -> sourceRecordId != null;
             default -> true;
         };
     }

@@ -8,8 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
-public interface SkillGapRepository
-        extends JpaRepository<SkillGap, Long> {
+public interface SkillGapRepository extends JpaRepository<SkillGap, Long> {
 
     @Query("""
             SELECT COALESCE(MAX(s.analysisVersion), 0)

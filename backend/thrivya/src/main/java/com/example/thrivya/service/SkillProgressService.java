@@ -13,101 +13,84 @@ public class SkillProgressService {
 
     private final UserRepository userRepository;
     private final SkillRepository skillRepository;
-    private final ProfileSkillRepository profileSkillRepository;
     private final CareerProfileRepository profileRepository;
     private final SkillProgressUpdateRepository progressRepository;
     private final SkillGapService skillGapService;
+    private final SkillExtractionService skillExtractionService;
+    private final ProfileSkillPersistenceService profileSkillPersistenceService;
+    private final CareerClaimSyncService careerClaimSyncService;
 
     @Transactional
     public void updateProgress(
             String email,
             SkillProgressUpdateRequest request
     ) {
-        User user =
-                userRepository.findByEmail(email)
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Authenticated user not found"
-                                ));
+        if (request == null) {
+            throw new IllegalArgumentException("Progress request is required");
+        }
 
-        Skill skill =
-                skillRepository
-                        .findByCanonicalNameIgnoreCase(
-                                request.getSkillName()
-                        )
-                        .orElseGet(() ->
-                                skillRepository.save(
-                                        Skill.builder()
-                                                .canonicalName(
-                                                        request.getSkillName()
-                                                )
-                                                .build()
-                                )
-                        );
+        String canonicalName =
+                skillExtractionService.normalizeSkill(request.getSkillName());
 
-        double level =
-                request.getReportedLevel() == null
-                        ? 0.5
-                        : Math.min(
-                        1.0,
-                        Math.max(
-                                0.0,
-                                request.getReportedLevel()
+        if (canonicalName == null) {
+            throw new IllegalArgumentException("Skill name is required");
+        }
+
+        if (request.getUpdateText() == null
+                || request.getUpdateText().isBlank()) {
+            throw new IllegalArgumentException("Learning update is required");
+        }
+
+        double level = request.getReportedLevel() == null
+                ? 0.5
+                : request.getReportedLevel();
+
+        if (!Double.isFinite(level) || level < 0.0 || level > 1.0) {
+            throw new IllegalArgumentException(
+                    "Reported level must be between 0 and 1"
+            );
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Authenticated user not found"
                         )
                 );
 
-        SkillProgressUpdate progress =
-                SkillProgressUpdate.builder()
-                        .user(user)
-                        .skill(skill)
-                        .updateText(
-                                request.getUpdateText()
-                        )
-                        .reportedLevel(level)
-                        .source("MANUAL_UPDATE")
-                        .build();
+        CareerProfile profile = profileRepository.findByUserId(user.getId())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Career profile not found")
+                );
 
-        progressRepository.save(progress);
+        String updateText = request.getUpdateText().trim();
 
-        CareerProfile profile =
-                profileRepository.findByUserId(user.getId())
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Career profile not found"
-                                ));
-
-        ProfileSkill profileSkill =
-                profileSkillRepository
-                        .findAllByProfileId(profile.getId())
-                        .stream()
-                        .filter(item ->
-                                item.getSkill()
-                                        .getId()
-                                        .equals(skill.getId())
-                        )
-                        .findFirst()
-                        .orElseGet(() ->
-                                ProfileSkill.builder()
-                                        .profile(profile)
-                                        .skill(skill)
-                                        .source(
-                                                "MANUAL_PROGRESS"
-                                        )
-                                        .build()
-                        );
-
-        profileSkill.setConfidence(level);
-        profileSkill.setSource("MANUAL_PROGRESS");
-        profileSkill.setEvidenceText(
-                request.getUpdateText()
+        profileSkillPersistenceService.updateProgress(
+                profile,
+                canonicalName,
+                level,
+                updateText
         );
 
-        profileSkillRepository.save(profileSkill);
+        Skill canonicalSkill =
+                skillExtractionService.resolveCanonicalSkill(
+                        canonicalName,
+                        skillRepository
+                );
 
+        progressRepository.saveAndFlush(
+                SkillProgressUpdate.builder()
+                        .user(user)
+                        .skill(canonicalSkill)
+                        .updateText(updateText)
+                        .reportedLevel(level)
+                        .source("MANUAL_UPDATE")
+                        .build()
+        );
+
+        careerClaimSyncService.syncFromProfile(email);
         if (profile.getSelectedRole() != null) {
-            skillGapService.recalculateForCurrentRole(
-                    email
-            );
+            skillGapService.recalculateForCurrentRole(email);
         }
     }
 }

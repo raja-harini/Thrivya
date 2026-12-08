@@ -12,9 +12,9 @@ import java.time.Instant;
 @Builder
 public class CreateProfileShareRequest {
 
-    @NotNull(message = "Recruiter ID is required")
-    @Positive(message = "Recruiter ID must be positive")
-    private Long recruiterId;
+    @NotNull(message = "Select a job opportunity to share your profile with")
+    @Positive(message = "Job opportunity ID must be positive")
+    private Long jobDescriptionId;
 
     @NotNull(message = "Sharing expiry is required")
     @Future(message = "Sharing expiry must be in the future")

@@ -426,6 +426,24 @@ export default function StudentDashboard() {
           onNavigate={() => navigate(feature.path)}
         />
       ))}
+      <section style={styles.interviewHub}>
+        <div>
+          <h2 style={styles.sectionTitle}>Interview centre</h2>
+          <p style={styles.description}>Keep track of interviews scheduled by your assigned interviewers and review feedback after it has been published.</p>
+        </div>
+        <div style={styles.interviewActions}>
+          <button type="button" onClick={() => navigate("/student/interviews")} style={styles.interviewAction}>
+            <span style={styles.interviewIcon}>▣</span>
+            <span><strong>Interview schedules</strong><small>View upcoming interview date, time and meeting details</small></span>
+            <span style={styles.interviewArrow}>→</span>
+          </button>
+          <button type="button" onClick={() => navigate("/student/interview-feedback")} style={styles.interviewAction}>
+            <span style={styles.feedbackIcon}>✦</span>
+            <span><strong>Interviewer feedback</strong><small>Read published assessment and question-wise feedback</small></span>
+            <span style={styles.interviewArrow}>→</span>
+          </button>
+        </div>
+      </section>
 
       <section style={styles.statusBox}>
         <h2 style={styles.sectionTitle}>Profile status</h2>
@@ -793,6 +811,62 @@ const styles = {
     lineHeight: 1.5,
   },
 
+  interviewHub: {
+    marginTop: "24px",
+    padding: "24px",
+    border: "1px solid #dbe4f0",
+    borderRadius: "16px",
+    background: "#ffffff",
+    boxShadow: "0 4px 16px rgba(24, 44, 80, 0.04)",
+  },
+  interviewActions: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+    gap: "14px",
+    marginTop: "18px",
+  },
+  interviewAction: {
+    display: "flex",
+    alignItems: "center",
+    gap: "14px",
+    width: "100%",
+    padding: "17px",
+    border: "1px solid #dbe4f0",
+    borderRadius: "12px",
+    background: "#f8fafc",
+    color: "#172033",
+    textAlign: "left",
+    cursor: "pointer",
+  },
+  interviewIcon: {
+    display: "grid",
+    placeItems: "center",
+    width: "42px",
+    height: "42px",
+    flexShrink: 0,
+    borderRadius: "11px",
+    background: "#e8efff",
+    color: "#245ac5",
+    fontSize: "21px",
+    fontWeight: 700,
+  },
+  feedbackIcon: {
+    display: "grid",
+    placeItems: "center",
+    width: "42px",
+    height: "42px",
+    flexShrink: 0,
+    borderRadius: "11px",
+    background: "#f1eaff",
+    color: "#7046bd",
+    fontSize: "21px",
+    fontWeight: 700,
+  },
+  interviewArrow: {
+    marginLeft: "auto",
+    color: "#64748b",
+    fontSize: "20px",
+  },
   statusBox: {
     marginTop: "24px",
     padding: "24px",

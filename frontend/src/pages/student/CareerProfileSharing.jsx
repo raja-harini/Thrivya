@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useCareerQuery from "../../hooks/useCareerQuery";
 import {
   careerErrorMessage,
   createCareerProfileShare,
   revokeCareerProfileShare,
+  fetchShareableOpportunities,
 } from "../../api/careerEvidenceApi";
 import {
   CareerPage,
@@ -18,8 +19,10 @@ export default function CareerProfileSharing() {
     "/student/career-profile/shares"
   );
 
+  const [opportunities, setOpportunities] = useState([]);
+  const [opportunitiesLoading, setOpportunitiesLoading] = useState(true);
   const [form, setForm] = useState({
-    recruiterId: "",
+    jobDescriptionId: "",
     days: "7",
     shareSkillClaims: true,
     shareEvidenceArtifacts: false,
@@ -29,6 +32,20 @@ export default function CareerProfileSharing() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  // Resolve the selected JD from the approved, open opportunities returned
+  // by the backend. The dropdown intentionally displays only company + role.
+  const selectedOpportunity = opportunities.find(
+    (job) => String(job.id) === String(form.jobDescriptionId)
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetchShareableOpportunities().then((data) => { if (active) setOpportunities(data || []); })
+      .catch((err) => { if (active) setError(careerErrorMessage(err)); })
+      .finally(() => { if (active) setOpportunitiesLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   function change(event) {
     const { name, value, type, checked } = event.target;
@@ -58,6 +75,11 @@ export default function CareerProfileSharing() {
       return;
     }
 
+    if (!form.jobDescriptionId) {
+      setError("Select a company job opportunity before sharing.");
+      return;
+    }
+
     setBusy(true);
 
     try {
@@ -66,7 +88,7 @@ export default function CareerProfileSharing() {
       ).toISOString();
 
       const saved = await createCareerProfileShare({
-        recruiterId: Number(form.recruiterId),
+        jobDescriptionId: Number(form.jobDescriptionId),
         expiresAt,
         shareSkillClaims: form.shareSkillClaims,
         shareEvidenceArtifacts: form.shareEvidenceArtifacts,
@@ -109,6 +131,10 @@ export default function CareerProfileSharing() {
       description="Choose which parts of your current profile an approved recruiter can access."
     >
       <Notice type="warning">
+        Company name is displayed from the job posting. In this test build, recruiter-account approval does not independently verify the company's legal identity or recruiter employment. Check the company/JD before sharing.
+      </Notice>
+
+      <Notice type="warning">
         Sharing covers current permitted profile content, including
         later updates during the grant period. Revoking access blocks
         future requests but cannot erase material already copied.
@@ -121,23 +147,76 @@ export default function CareerProfileSharing() {
         <h2>Create or replace sharing permission</h2>
 
         <p className="career-muted">
-          For this test version, enter the database ID of an
-          approved recruiter. The backend checks approval.
+          Choose the company name and job opportunity. Your profile is shared for this specific JD with its approved recruiter account; you do not need a recruiter's personal details or database ID.
         </p>
 
         <form className="career-form" onSubmit={submit}>
-          <label>
-            Approved recruiter ID
-            <input
-              name="recruiterId"
-              type="number"
-              min="1"
-              step="1"
-              required
-              value={form.recruiterId}
-              onChange={change}
-            />
+          <label>Company and job opportunity
+            <select name="jobDescriptionId" required value={form.jobDescriptionId} onChange={change}>
+              <option value="">{opportunitiesLoading ? "Loading opportunities…" : "Select a company / JD"}</option>
+              {opportunities.map((job) => (
+                <option key={job.id} value={job.id}>
+                  {job.companyName} — {job.title}
+                </option>
+              ))}
+            </select>
           </label>
+
+          {!opportunitiesLoading && opportunities.length === 0 && (
+            <Notice>
+              No approved, open job opportunities are currently available to share with.
+            </Notice>
+          )}
+
+          {selectedOpportunity && (
+            <section className="career-card" aria-live="polite">
+              <h3>Job description details</h3>
+              <div className="career-row">
+                <div>
+                  <p className="career-muted">Company</p>
+                  <strong>{selectedOpportunity.companyName || "Company not specified"}</strong>
+                </div>
+                <div>
+                  <p className="career-muted">Job title</p>
+                  <strong>{selectedOpportunity.title || "Role not specified"}</strong>
+                </div>
+              </div>
+
+              <h4>Job description</h4>
+              <p className="career-prewrap">
+                {selectedOpportunity.description || "No job description was provided."}
+              </p>
+
+              <h4>Required skills</h4>
+              {selectedOpportunity.requiredSkills?.length ? (
+                <ul>
+                  {selectedOpportunity.requiredSkills.map((skill) => (
+                    <li key={skill}>{skill}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="career-muted">No required skills listed.</p>
+              )}
+
+              <h4>Preferred skills</h4>
+              {selectedOpportunity.preferredSkills?.length ? (
+                <ul>
+                  {selectedOpportunity.preferredSkills.map((skill) => (
+                    <li key={skill}>{skill}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="career-muted">No preferred skills listed.</p>
+              )}
+
+              <h4>Experience level</h4>
+              <p>{selectedOpportunity.experienceLevel || "Not specified"}</p>
+
+              <p className="career-muted">
+                Only the company and role appear in the selector. These details are shown here so you can review the full saved JD before sharing your profile.
+              </p>
+            </section>
+          )}
 
           <label>
             Access duration in days
@@ -204,13 +283,13 @@ export default function CareerProfileSharing() {
           <article className="career-skill" key={share.shareId}>
             <div className="career-row">
               <h3>
-                {share.recruiterDisplayName ||
-                  `Recruiter #${share.recruiterId}`}
+                {share.companyName ? `${share.companyName} — ${share.jobTitle || "Job opportunity"}` : "Job opportunity share"}
               </h3>
               <StatusBadge value={share.status} />
             </div>
 
             <p>Grant #{share.shareId}</p>
+            <p>Shared opportunity: {share.companyName || "Company not recorded"} — {share.jobTitle || "Job title not recorded"}</p>
             <p>Created: {formatDate(share.createdAt)}</p>
             <p>Expires: {formatDate(share.expiresAt)}</p>
 

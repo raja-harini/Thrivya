@@ -17,3 +17,4 @@ export async function loginUser(loginData) {
 
   return response.data;
 }
+export async function registerInterviewer(registerData) { const response = await axiosClient.post("/auth/register/interviewer", registerData); return response.data; }

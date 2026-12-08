@@ -1,3 +1,4 @@
+
 import axiosClient from "./axiosClient";
 
 export async function getCareerData(path, signal) {
@@ -12,6 +13,14 @@ export async function createSkillClaim(data) {
   const response = await axiosClient.post(
     "/student/career-profile/claims",
     data
+  );
+
+  return response.data;
+}
+
+export async function syncClaims() {
+  const response = await axiosClient.post(
+    "/student/career-profile/claims/sync"
   );
 
   return response.data;
@@ -74,4 +83,9 @@ export function careerErrorMessage(error) {
   }
 
   return `Request failed (${error.response.status}).`;
+}
+
+export async function fetchShareableOpportunities() {
+  const response = await axiosClient.get("/student/career-profile/shareable-jobs");
+  return response.data;
 }
