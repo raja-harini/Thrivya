@@ -226,3 +226,367 @@ html{scroll-behavior:smooth}
 }
 .app-content button:disabled{color:#536777!important;opacity:.68}
 .app-content button:focus-visible,.app-content a:focus-visible{outline:3px solid #0b9fa0;outline-offset:3px}
+
+
+/* =========================================================
+   THRIVYA GLOBAL INTERACTION + PAGE LAYOUT POLISH
+   Applies across every routed page and all four workspaces.
+   No application logic, routes, or API behavior is changed.
+   ========================================================= */
+:root {
+  --thrivya-action: #075b70;
+  --thrivya-action-hover: #06475a;
+  --thrivya-action-text: #ffffff;
+  --thrivya-outline: #087f88;
+  --thrivya-danger: #a3263b;
+  --thrivya-danger-hover: #861d30;
+  --thrivya-border: #c7d8e3;
+}
+
+/* A strong, readable default for native and custom action controls. */
+.app-content button,
+.app-content input[type="submit"],
+.app-content input[type="button"],
+.app-content [role="button"],
+button:not(.nav-link):not(.collapse-button):not(.mobile-menu-button),
+input[type="submit"],
+input[type="button"],
+[role="button"] {
+  color: var(--thrivya-action-text);
+  background-color: var(--thrivya-action);
+  border: 1px solid var(--thrivya-action);
+  font-weight: 700;
+  letter-spacing: .005em;
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease,
+    border-color .16s ease, box-shadow .16s ease, transform .16s ease,
+    filter .16s ease;
+}
+
+/* Explicit variants preserve semantic meaning while fixing text contrast. */
+:is(button, [role="button"], input[type="button"], input[type="submit"])
+:is(.danger, .danger-button, .delete-button, .revoke-button, .btn-danger),
+:is(button, [role="button"], input[type="button"], input[type="submit"])[class*="danger"],
+:is(button, [role="button"])[aria-label*="Delete"],
+:is(button, [role="button"])[aria-label*="Revoke"] {
+  background-color: var(--thrivya-danger);
+  border-color: var(--thrivya-danger);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+
+:is(button, [role="button"], input[type="button"], input[type="submit"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: var(--thrivya-action-hover);
+  border-color: var(--thrivya-action-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px rgba(7, 55, 76, .20);
+  filter: none;
+}
+
+:is(button, [role="button"], input[type="button"], input[type="submit"]):hover:not(:disabled):not([aria-disabled="true"]) > * {
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+}
+
+:is(button, [role="button"], input[type="button"], input[type="submit"])[class*="danger"]:hover:not(:disabled) {
+  background-color: var(--thrivya-danger-hover);
+  border-color: var(--thrivya-danger-hover);
+}
+
+:is(button, [role="button"], input[type="button"], input[type="submit"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  font-size: 1.025em;
+}
+
+:is(button, [role="button"], input[type="button"], input[type="submit"]):focus-visible {
+  outline: 3px solid #25bfc0 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px rgba(37, 191, 192, .18);
+}
+
+:is(button, [role="button"], input[type="button"], input[type="submit"]):disabled,
+:is(button, [role="button"], input[type="button"], input[type="submit"])[aria-disabled="true"] {
+  background: #e4ebf0 !important;
+  border-color: #cbd6de !important;
+  color: #526576 !important;
+  -webkit-text-fill-color: #526576 !important;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+
+/* Button-like links used by page actions and cards. */
+.app-content a[class*="btn"],
+.app-content a[class*="button"],
+.app-content a.primary,
+.app-content a.secondary,
+.app-content .button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 38px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  background: var(--thrivya-action);
+  border: 1px solid var(--thrivya-action);
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform .16s ease, background-color .16s ease,
+    box-shadow .16s ease, font-size .16s ease;
+}
+.app-content a[class*="btn"]:hover,
+.app-content a[class*="button"]:hover,
+.app-content a.primary:hover,
+.app-content a.secondary:hover,
+.app-content .button-link:hover {
+  background: var(--thrivya-action-hover);
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  transform: translateY(-1px);
+  font-size: 1.025em;
+  box-shadow: 0 7px 18px rgba(7, 55, 76, .18);
+}
+
+/* Improve page hierarchy consistently without changing page structure. */
+.app-content {
+  color: var(--ink);
+}
+.app-content > h1,
+.app-content > header h1,
+.app-content .page-header h1,
+.app-content .page-title {
+  color: #102f49;
+  font-family: Manrope, 'DM Sans', sans-serif;
+  font-weight: 800;
+}
+.app-content :is(.card, .panel, .section-card, .feature-card, .stat-card, .dashboard-card) {
+  border-color: #dce7ee;
+  box-shadow: 0 8px 24px rgba(13, 49, 75, .055);
+}
+.app-content :is(input, select, textarea) {
+  color: #18364d;
+  background-color: #fff;
+  border-color: #bdceda;
+}
+.app-content :is(input, select, textarea)::placeholder {
+  color: #657b8d;
+  opacity: 1;
+}
+.app-content :is(input, select, textarea):focus {
+  border-color: #087f88;
+  box-shadow: 0 0 0 3px rgba(8, 127, 136, .14);
+}
+.app-content table th {
+  color: #29485e;
+  background: #eaf2f6;
+}
+.app-content table td {
+  color: #294256;
+}
+
+/* Do not enlarge controls on touch-only devices or for reduced motion. */
+@media (hover: none) {
+  :is(button, [role="button"], input[type="button"], input[type="submit"]):hover {
+    transform: none;
+    font-size: inherit;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button, [role="button"], input[type="button"], input[type="submit"]),
+  .app-content a[class*="btn"],
+  .app-content a[class*="button"] {
+    transition: none !important;
+  }
+  :is(button, [role="button"], input[type="button"], input[type="submit"]):hover {
+    transform: none;
+    font-size: inherit;
+  }
+}
+
+
+
+/* =========================================================
+   THRIVYA BRAND CONTRAST PATCH — December 2026
+   Shared visual layer for Student, Recruiter, Interviewer,
+   Placement, authentication and other routed frontend pages.
+   Presentation only: no API, state, route or backend changes.
+   ========================================================= */
+:root {
+  --thrivya-brand-navy: #082b4a;
+  --thrivya-brand-teal: #087f88;
+  --thrivya-brand-teal-hover: #066773;
+  --thrivya-brand-cyan: #31c8d5;
+  --thrivya-brand-button-text: #ffffff;
+  --thrivya-brand-focus: #12b8b0;
+}
+
+/* Make every real action button use the logo/nav palette.
+   Keep navigation links and sidebar utility toggles as navigation controls. */
+#root button:not(.nav-link):not(.thrivya-nav-link):not(.collapse-button):not(.mobile-menu-button):not(.thrivya-menu-toggle):not(.thrivya-logout),
+#root input[type="submit"],
+#root input[type="button"],
+#root [role="button"],
+#root a.button-link,
+#root a[class*="btn"],
+#root a[class*="button"] {
+  background: linear-gradient(110deg, var(--thrivya-brand-navy), var(--thrivya-brand-teal)) !important;
+  border: 1px solid var(--thrivya-brand-teal) !important;
+  color: var(--thrivya-brand-button-text) !important;
+  -webkit-text-fill-color: var(--thrivya-brand-button-text) !important;
+  font-weight: 750 !important;
+  text-shadow: none !important;
+  box-shadow: 0 5px 14px rgba(8, 91, 112, .16);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+  cursor: pointer;
+}
+#root button:not(.nav-link):not(.thrivya-nav-link):not(.collapse-button):not(.mobile-menu-button):not(.thrivya-menu-toggle):not(.thrivya-logout):hover:not(:disabled),
+#root input[type="submit"]:hover:not(:disabled),
+#root input[type="button"]:hover:not(:disabled),
+#root [role="button"]:hover:not([aria-disabled="true"]),
+#root a.button-link:hover,
+#root a[class*="btn"]:hover,
+#root a[class*="button"]:hover {
+  background: linear-gradient(110deg, #06475a, #066773) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  transform: translateY(-1px) scale(1.025);
+  font-size: inherit !important;
+  box-shadow: 0 8px 20px rgba(8, 91, 112, .24);
+  filter: none !important;
+}
+#root button:not(.nav-link):not(.thrivya-nav-link):not(.collapse-button):not(.mobile-menu-button):not(.thrivya-menu-toggle):not(.thrivya-logout):hover:not(:disabled) *,
+#root input[type="submit"]:hover:not(:disabled) *,
+#root input[type="button"]:hover:not(:disabled) * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+#root button:focus-visible,
+#root input[type="submit"]:focus-visible,
+#root input[type="button"]:focus-visible,
+#root [role="button"]:focus-visible,
+#root a.button-link:focus-visible,
+#root a[class*="btn"]:focus-visible,
+#root a[class*="button"]:focus-visible {
+  outline: 3px solid var(--thrivya-brand-focus) !important;
+  outline-offset: 3px !important;
+}
+#root button:disabled,
+#root input[type="submit"]:disabled,
+#root input[type="button"]:disabled,
+#root [role="button"][aria-disabled="true"] {
+  background: #e4edf1 !important;
+  border-color: #cbd9df !important;
+  color: #526b78 !important;
+  -webkit-text-fill-color: #526b78 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: not-allowed;
+}
+#root .app-topbar .logout-button,
+#root .app-topbar .app-logout-button,
+#root .thrivya-dashboard-logout {
+  background: linear-gradient(110deg, var(--thrivya-brand-navy), var(--thrivya-brand-teal)) !important;
+  border-color: var(--thrivya-brand-teal) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* Green success/confirmation panels: retain a soft green surface but
+   use a deep teal/navy foreground instead of low-contrast black. */
+#root .success-message,
+#root [class*="success-notice"],
+#root [class*="success-alert"],
+#root [class*="success-banner"],
+#root [class*="success-box"],
+#root [class*="completed-box"],
+#root [class*="verified-box"],
+#root [style*="#dcfce7"],
+#root [style*="#DCFCE7"],
+#root [style*="#ecfdf5"],
+#root [style*="#ECFDF5"],
+#root [style*="#eafaf4"],
+#root [style*="#EAFaf4"],
+#root [style*="#f0fdf4"],
+#root [style*="#F0FDF4"],
+#root [style*="#e8f5e9"],
+#root [style*="#E8F5E9"],
+#root [style*="rgb(220, 252, 231)"],
+#root [style*="rgb(236, 253, 245)"],
+#root [style*="rgb(240, 253, 244)"] {
+  color: #075b50 !important;
+  -webkit-text-fill-color: #075b50 !important;
+  border-color: #9bd8c5 !important;
+}
+#root [style*="#dcfce7"],
+#root [style*="#DCFCE7"],
+#root [style*="#ecfdf5"],
+#root [style*="#ECFDF5"],
+#root [style*="#eafaf4"],
+#root [style*="#EAFaf4"],
+#root [style*="#f0fdf4"],
+#root [style*="#F0FDF4"],
+#root [style*="#e8f5e9"],
+#root [style*="#E8F5E9"],
+#root [style*="rgb(220, 252, 231)"],
+#root [style*="rgb(236, 253, 245)"],
+#root [style*="rgb(240, 253, 244)"] {
+  background-color: #e5f7f0 !important;
+}
+
+/* Keep foregrounds readable inside all dashboard cards and nested panels. */
+#root .app-content :is(.card, .panel, .section-card, .feature-card, .dashboard-card,
+  .stat-card, .metric-card, .content-card, .form-card, .table-card, .analytics-card) {
+  color: #17364d;
+  border-color: #d9e7ed;
+  border-radius: 15px;
+}
+#root .app-content :is(.card, .panel, .section-card, .feature-card, .dashboard-card,
+  .stat-card, .metric-card, .content-card, .form-card, .table-card, .analytics-card) p {
+  color: #526b7d;
+}
+#root .app-content :is(input, select, textarea) {
+  color: #17364d !important;
+  background: #fff !important;
+}
+#root .app-content :is(input, select, textarea)::placeholder {
+  color: #718697 !important;
+  opacity: 1;
+}
+
+/* Small-screen and reduced-motion friendly hover behavior. */
+@media (hover: none) {
+  #root button:hover,
+  #root input[type="submit"]:hover,
+  #root input[type="button"]:hover,
+  #root [role="button"]:hover,
+  #root a.button-link:hover,
+  #root a[class*="btn"]:hover,
+  #root a[class*="button"]:hover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root button,
+  #root input[type="submit"],
+  #root input[type="button"],
+  #root [role="button"],
+  #root a.button-link,
+  #root a[class*="btn"],
+  #root a[class*="button"] {
+    transition: none !important;
+  }
+  #root button:hover,
+  #root input[type="submit"]:hover,
+  #root input[type="button"]:hover,
+  #root [role="button"]:hover {
+    transform: none;
+  }
+}
