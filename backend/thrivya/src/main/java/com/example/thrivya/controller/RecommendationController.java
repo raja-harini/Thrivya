@@ -18,14 +18,14 @@ public class RecommendationController {
     private final RecommendationService recommendationService;
 
     @GetMapping
-    public ResponseEntity<List<ResourceResponse>>
-    getRecommendations(
+    public ResponseEntity<List<ResourceResponse>> getRecommendations(
             Authentication authentication,
             @RequestParam String skill,
             @RequestParam RecommendationType type
     ) {
         return ResponseEntity.ok(
                 recommendationService.getRecommendations(
+                        authentication.getName(),
                         skill,
                         type
                 )

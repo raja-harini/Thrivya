@@ -25,6 +25,7 @@ import ResumeUpload from "../pages/student/ResumeUpload";
 import ManualSkills from "../pages/student/ManualSkills";
 import RoleSelection from "../pages/student/RoleSelection";
 import MySkills from "../pages/student/MySkills";
+import SkillNormalization from "../pages/student/SkillNormalization";
 
 // Student analysis
 import ATSReport from "../pages/student/ATSReport";
@@ -170,6 +171,15 @@ export default function AppRoutes() {
           element={
             <StudentOnly>
               <MySkills />
+            </StudentOnly>
+          }
+        />
+
+        <Route
+          path="/student/skill-normalization"
+          element={
+            <StudentOnly>
+              <SkillNormalization />
             </StudentOnly>
           }
         />

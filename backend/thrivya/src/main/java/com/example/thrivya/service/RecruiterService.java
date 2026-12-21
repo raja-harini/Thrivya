@@ -1,6 +1,7 @@
 package com.example.thrivya.service;
 
 import com.example.thrivya.dto.request.CreateJobRequest;
+import com.example.thrivya.dto.request.JobSkillPreviewRequest;
 import com.example.thrivya.dto.response.CandidateMatchResponse;
 import com.example.thrivya.dto.response.RecruiterJobResponse;
 import com.example.thrivya.dto.response.CandidateMatchResultsResponse;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class RecruiterService {
     private final EvidenceAccessService access;
+    private final AiServiceClient aiServiceClient;
     private final JobDescriptionRepository jobRepository;
     private final ProfileShareGrantRepository shareRepository;
     private final CareerProfileRepository profileRepository;
@@ -29,6 +31,20 @@ public class RecruiterService {
     private final UserRepository userRepository;
     private final InterviewAssignmentRepository assignmentRepository;
     private final InterviewerProfileRepository interviewerProfileRepository;
+
+    /**
+     * Preview taxonomy-based skill candidates for a recruiter-owned JD draft.
+     * This method does not save the job or extracted candidates.
+     */
+    public Map<String, Object> previewJobSkills(String email, JobSkillPreviewRequest request) {
+        User recruiter = access.requireActor(email, "RECRUITER");
+        access.requireApprovedRecruiter(recruiter.getId());
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("title", request.getTitle().trim());
+        payload.put("description", request.getDescription().trim());
+        return aiServiceClient.previewJobDescriptionSkills(payload);
+    }
 
     @Transactional
     public RecruiterJobResponse createJob(String email, CreateJobRequest request) {
@@ -203,6 +219,7 @@ public class RecruiterService {
                         "Job description not found"));
 
         List<String> required = split(job.getRequiredSkillsText());
+        List<String> preferred = split(job.getPreferredSkillsText());
         if (required.isEmpty()) return new CandidateMatchResultsResponse(List.of(), List.of());
 
         Instant now = Instant.now();
@@ -240,6 +257,15 @@ public class RecruiterService {
                     .filter(req -> !candidateSkills.contains(normalize(req)))
                     .toList();
 
+            // Preferred skills are reported separately and never change the
+            // required-skill match percentage or exact/partial classification.
+            List<String> matchedPreferred = preferred.stream()
+                    .filter(skill -> candidateSkills.contains(normalize(skill)))
+                    .toList();
+            List<String> missingPreferred = preferred.stream()
+                    .filter(skill -> !candidateSkills.contains(normalize(skill)))
+                    .toList();
+
             double percentage = Math.round((matched.size() * 100.0 / required.size()) * 10.0) / 10.0;
             if (percentage <= 0) continue;
 
@@ -274,9 +300,10 @@ public class RecruiterService {
             if (minEvidenceArtifacts != null && artifactCount < minEvidenceArtifacts) continue;
             if (requiredEvidenceOutcome != null && !requiredEvidenceOutcome.isBlank()
                     && (!reviewResultsShared || !outcomes.contains(requiredEvidenceOutcome.trim().toUpperCase(Locale.ROOT)))) continue;
-            matches.add(new CandidateMatchResponse(activeGrant.getId(), profile.getUser().getUserName(), role, percentage, matched, missing,
-                    "ACTIVE_SHARE", artifactCount, List.copyOf(supportedSkills), List.copyOf(outcomes), evidenceShared, reviewResultsShared,
-                    activeAssignments(studentId, recruiter.getId())));
+            matches.add(new CandidateMatchResponse(activeGrant.getId(), profile.getUser().getUserName(), role,
+                    percentage, matched, missing, matchedPreferred, missingPreferred,
+                    "ACTIVE_SHARE", artifactCount, List.copyOf(supportedSkills), List.copyOf(outcomes),
+                    evidenceShared, reviewResultsShared, activeAssignments(studentId, recruiter.getId())));
         }
 
         matches.sort(Comparator.comparingDouble(CandidateMatchResponse::matchPercentage).reversed()

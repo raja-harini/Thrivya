@@ -18,6 +18,7 @@ import {
 
 import RecommendationPanel from "../../components/RecommendationPanel";
 import ProjectSuggestions from "../../components/ProjectSuggestions";
+import OnetSkillGapPanel from "../../components/OnetSkillGapPanel";
 
 export default function SkillGaps() {
   const navigate = useNavigate();
@@ -32,27 +33,25 @@ export default function SkillGaps() {
   const [expandedProjectGapId, setExpandedProjectGapId] =
     useState(null);
 
-  async function loadExistingGaps() {
-    try {
-      setError("");
-
-      const result = await getSkillGaps();
-
-      setData(result);
-    } catch (requestError) {
-      const status = requestError.response?.status;
-
-      if (status !== 404) {
-        setError(
-          requestError.response?.data?.message ||
-            "Unable to load skill-gap analysis"
-        );
-      }
-    }
-  }
-
   useEffect(() => {
-    loadExistingGaps();
+    let active = true;
+
+    getSkillGaps()
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch((requestError) => {
+        if (active && requestError.response?.status !== 404) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load skill-gap analysis"
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleCalculate() {
@@ -146,6 +145,8 @@ export default function SkillGaps() {
               : "Refresh analysis"}
           </button>
         </header>
+
+        <OnetSkillGapPanel />
 
         {error && (
           <p style={styles.error}>{error}</p>

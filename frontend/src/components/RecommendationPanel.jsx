@@ -116,6 +116,13 @@ export default function RecommendationPanel({
                 {resource.description}
               </p>
 
+              {resource.reason && (
+                <p style={styles.reason}>
+                  <strong>Why Thrivya recommends it:</strong>{" "}
+                  {resource.reason}
+                </p>
+              )}
+
               <p style={styles.metadata}>
                 {resource.provider} ·{" "}
                 {resource.difficulty}
@@ -212,6 +219,13 @@ const styles = {
   },
   metadata: {
     color: "#64748b",
+    fontSize: "13px",
+  },
+  reason: {
+    padding: "10px",
+    borderRadius: "8px",
+    background: "#f8fafc",
+    color: "#334155",
     fontSize: "13px",
   },
   link: {

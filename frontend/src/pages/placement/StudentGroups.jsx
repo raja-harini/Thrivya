@@ -15,8 +15,33 @@ export default function StudentGroups(){
    setEligible(Object.fromEntries(choices));
   }catch(e){setError(e.response?.data?.message||"Unable to load student groups");}
  }
- useEffect(()=>{load();},[]);
- useEffect(()=>{const deps=form.departments.trim();if(!deps){setAvailableStudents([]);setSelectedStudentIds([]);return;}let active=true;getAvailableStudents(deps).then(v=>{if(active)setAvailableStudents(v);}).catch(()=>{if(active)setAvailableStudents([]);});return()=>{active=false;};},[form.departments]);
+ useEffect(()=>{
+  let active=true;
+  async function initialLoad(){
+   try{
+    const summaries=await getStudentGroups();
+    const details=await Promise.all(summaries.map(g=>getStudentGroup(g.id)));
+    const choices=await Promise.all(details.map(async g=>[g.id,await getEligibleStudents(g.id)]));
+    if(active){
+     setGroups(details);
+     setEligible(Object.fromEntries(choices));
+    }
+   }catch(e){
+    if(active)setError(e.response?.data?.message||"Unable to load student groups");
+   }
+  }
+  initialLoad();
+  return ()=>{active=false;};
+ },[]);
+ useEffect(()=>{
+  const deps=form.departments.trim();
+  if(!deps)return undefined;
+  let active=true;
+  getAvailableStudents(deps)
+   .then(v=>{if(active)setAvailableStudents(v);})
+   .catch(()=>{if(active)setAvailableStudents([]);});
+  return()=>{active=false;};
+ },[form.departments]);
  async function create(e){
   e.preventDefault();setError("");setMessage("");setBusy(true);
   try{
@@ -46,7 +71,7 @@ export default function StudentGroups(){
  <form className="career-card" onSubmit={create}>
   <h2>Create group</h2>
   <label>Group name<input required maxLength="140" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="2026 Engineering Batch"/></label>
-  <label>Departments (comma-separated; one or more)<input required value={form.departments} onChange={e=>setForm({...form,departments:e.target.value})} placeholder="CSE, IT, ECE"/></label>
+  <label>Departments (comma-separated; one or more)<input required value={form.departments} onChange={e=>{const departments=e.target.value;setForm({...form,departments});if(!departments.trim()){setAvailableStudents([]);setSelectedStudentIds([]);}}} placeholder="CSE, IT, ECE"/></label>
   <label>Students to include (optional; Ctrl/Cmd-select multiple)
    <select multiple size={Math.min(6,Math.max(3,availableStudents.length))} value={selectedStudentIds} onChange={e=>setSelectedStudentIds(Array.from(e.target.selectedOptions,o=>o.value))}>
     {availableStudents.map(s=><option key={s.id} value={String(s.id)}>{s.id} · {s.name} · {s.department} · {s.placementStatus}</option>)}

@@ -43,6 +43,7 @@ public class CareerIntelligenceService {
     private final StudentProjectRepository studentProjectRepository;
     private final SkillProgressUpdateRepository progressRepository;
     private final SkillGapRepository skillGapRepository;
+    private final ClaimProvenanceOwnershipService provenanceOwnershipService;
 
     /**
      * Builds the student's career profile and includes saved profile context.
@@ -677,6 +678,15 @@ public class CareerIntelligenceService {
                         .count()
                         : 0;
 
+        List<String> verifiedProvenance =
+                provenanceOwnershipService.getOwnedProvenanceLines(
+                        claim.getUser(), claim
+                );
+        boolean primarySourceOwned =
+                provenanceOwnershipService.isOwnedPrimarySource(
+                        claim.getUser(), claim
+                );
+
         return CareerSkillResponse.builder()
                 .skillId(claim.getSkill().getId())
                 .skillName(
@@ -684,13 +694,21 @@ public class CareerIntelligenceService {
                 )
                 .claimId(claim.getId())
                 .claimText(claim.getClaimText())
-                .sourceProvenance(claim.getSourceProvenance())
-                .claimSourceType(claim.getSourceType())
-                .claimSources(claim.getClaimSources())
-                .claimSourceRecordId(
-                        recruiterView
+                .sourceProvenance(
+                        verifiedProvenance.isEmpty()
                                 ? null
-                                : claim.getSourceRecordId()
+                                : String.join("\n", verifiedProvenance)
+                )
+                .claimSourceType(primarySourceOwned ? claim.getSourceType() : null)
+                .claimSources(
+                        provenanceOwnershipService.getSourceTypes(
+                                verifiedProvenance, claim.getSourceType(), primarySourceOwned
+                        )
+                )
+                .claimSourceRecordId(
+                        !recruiterView && primarySourceOwned
+                                ? claim.getSourceRecordId()
+                                : null
                 )
                 .claimCreatedAt(claim.getCreatedAt())
                 .requiredForSelectedRole(

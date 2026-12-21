@@ -10,6 +10,8 @@ public record CandidateMatchResponse(
         double matchPercentage,
         List<String> matchedSkills,
         List<String> missingSkills,
+        List<String> matchedPreferredSkills,
+        List<String> missingPreferredSkills,
         String accessStatus,
         int evidenceArtifactCount,
         List<String> reviewedSupportedSkills,
@@ -28,6 +30,7 @@ public record CandidateMatchResponse(
             String accessStatus
     ) {
         this(shareId, candidateName, targetRole, matchPercentage, matchedSkills,
-                missingSkills, accessStatus, 0, List.of(), List.of(), false, false, List.of());
+                missingSkills, List.of(), List.of(), accessStatus, 0, List.of(), List.of(),
+                false, false, List.of());
     }
 }

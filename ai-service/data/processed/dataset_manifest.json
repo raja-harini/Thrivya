@@ -1,0 +1,68 @@
+{
+  "as_of_cutoff": "2026-12-09",
+  "datasets": {
+    "ESCO": {
+      "use": [
+        "skills_en.csv",
+        "occupations_en.csv",
+        "occupationSkillRelations_en.csv"
+      ],
+      "skip": [
+        "broaderRelationsSkillPillar_en.csv",
+        "dictionary_en.csv",
+        "skillGroups_en.csv",
+        "skillsHierarchy_en.csv"
+      ],
+      "purpose": "Canonical skill labels/aliases and occupation-to-skill relationships."
+    },
+    "O*NET": {
+      "use": [
+        "occupation_data.csv",
+        "essential_skills.csv (Scale ID=IM)",
+        "software_skills.csv"
+      ],
+      "optional": [
+        "job_titles.csv (title synonyms only)"
+      ],
+      "skip_for_first_MVP": [
+        "knowledge.csv",
+        "task_statements.csv"
+      ],
+      "purpose": "Occupation catalogue, foundational skill importance, and technology examples. Keep O*NET scores as importance ratings, not student proficiency."
+    },
+    "Jobspiq": {
+      "selected_snapshot": "2026-12-01",
+      "folder": "2026-12-01",
+      "use": [
+        "skills-demand-india.csv",
+        "tech-salaries-stated-india.csv (optional, display only)"
+      ],
+      "purpose": "Market-demand context. Not candidate outcome labels; salary sample sizes and windows must be shown."
+    },
+    "KeerthanShetty": {
+      "use": [
+        "train-00000-of-00001.parquet"
+      ],
+      "purpose": "JD skill-extraction examples only. required_skills/summary are LLM-generated weak labels; human-review a sample before treating as ground truth."
+    },
+    "C0ldSmi1e": {
+      "use": [
+        "train.csv",
+        "eval.csv"
+      ],
+      "purpose": "Resume category classification only. Do not use category labels as ATS match, skill mastery, or hiring outcomes."
+    }
+  },
+  "outputs": {
+    "keerthanshetty_jd_examples.jsonl": 3050,
+    "esco_skills.csv": 13960,
+    "esco_occupations.csv": 3043,
+    "esco_occupation_skills.csv": 126051,
+    "onet_occupations.csv": 1016,
+    "onet_role_skills.csv": 40921,
+    "jobspiq_skill_demand.csv": 76
+  },
+  "warnings": [
+    "Skipped Jobspiq folder 2026-12-18: folder date and as_of do not match or snapshot is after cutoff."
+  ]
+}

@@ -1,5 +1,5 @@
-import React from "react";
-import { formatDate, SafeExternalLink } from "./CareerUI";
+import { SafeExternalLink } from "./CareerUI";
+import { formatDate } from "./CareerUtils";
 
 export default function CareerContextSections({ context }) {
   if (!context) {

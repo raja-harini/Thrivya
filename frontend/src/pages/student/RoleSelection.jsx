@@ -1,4 +1,5 @@
 import { useState } from "react";
+import MarketDemandPanel from "../../components/MarketDemandPanel";
 import { useNavigate } from "react-router-dom";
 import {
   getRoleSuggestions,
@@ -121,6 +122,8 @@ export default function RoleSelection() {
         current skills.
       </p>
 
+      <MarketDemandPanel />
+
       {error && (
         <p style={styles.error}>
           {error}
@@ -229,23 +232,142 @@ export default function RoleSelection() {
                     }}
                   />
 
-                  <span style={styles.roleContent}>
+                  <div style={styles.roleContent}>
                     <strong style={styles.roleTitle}>
                       {role.rankNumber}. {role.title}
                     </strong>
 
                     <span style={styles.relevance}>
-                      Relevance:{" "}
-                      {Math.round(
-                        Number(role.relevanceScore) * 100
-                      )}
-                      %
+                      {role.rankingMethod
+                        ? `Profile skill overlap: ${Math.round(
+                            Number(
+                              role.profileSkillOverlapPercent ??
+                                role.profileAlignmentPercent ??
+                                Number(role.relevanceScore) * 100
+                            )
+                          )}%`
+                        : `Title match: ${Math.round(
+                            Number(role.relevanceScore) * 100
+                          )}%`}
                     </span>
 
                     <span style={styles.roleDescription}>
                       {role.description}
                     </span>
-                  </span>
+
+                    {role.rankingMethod && (
+                      <>
+                        <span style={styles.roleDescription}>
+                          {role.matchedInputSkillCount ?? 0} of{" "}
+                          {role.inputSkillCount ?? 0} distinct active profile skills
+                          matched using non-provisional O*NET requirement labels.
+                        </span>
+
+                        <div style={styles.metrics}>
+                          <div style={styles.metric}>
+                            <span style={styles.metricLabel}>
+                              Technical O*NET catalogue coverage
+                            </span>
+                            <strong style={styles.metricValue}>
+                              {Number(
+                                role.technicalCoveragePercent ?? 0
+                              ).toFixed(1)}%
+                            </strong>
+                          </div>
+                          <div style={styles.metric}>
+                            <span style={styles.metricLabel}>
+                              O*NET essential-catalogue coverage
+                            </span>
+                            <strong style={styles.metricValue}>
+                              {Number(
+                                role.essentialCoveragePercent ?? 0
+                              ).toFixed(1)}%
+                            </strong>
+                          </div>
+                        </div>
+
+                        <span style={styles.roleDescription}>
+                          Essential-catalogue coverage measures confirmed
+                          matches against the broad O*NET essential-skill
+                          requirements for this occupation. A 0% result means
+                          none of those catalogue labels matched the current
+                          profile evidence; it is not a judgement of your
+                          personal abilities or soft skills.
+                        </span>
+
+                        <span style={styles.roleDescription}>
+                          Ranking: {role.rankingMethod}
+                          {role.datasetVersion
+                            ? ` · Dataset ${role.datasetVersion}`
+                            : ""}
+                        </span>
+
+                        {role.onetOccupationTitle && (
+                          <span style={styles.roleDescription}>
+                            O*NET reference: {role.onetOccupationTitle}
+                            {role.onetSocCode ? ` (${role.onetSocCode})` : ""}
+                          </span>
+                        )}
+
+                        {role.sharedOnetOccupation && (
+                          <span style={styles.mappingNote}>
+                            This broad O*NET occupation is shared by{" "}
+                            {role.mappedThrivyaRoleCount} THRIVYA role titles.
+                            O*NET does not necessarily distinguish these
+                            specializations, so their catalogue evidence and
+                            overlap scores may be similar.
+                          </span>
+                        )}
+                      </>
+                    )}
+
+                    {role.matchedSkills?.length > 0 && (
+                      <span style={styles.skillGroup}>
+                        <strong>Matched profile skills:</strong>{" "}
+                        {role.matchedSkills.join(", ")}
+                      </span>
+                    )}
+
+                    {role.provisionalMatchedSkills?.length > 0 && (
+                      <span style={styles.provisionalGroup}>
+                        <strong>Provisional matches (not counted in profile skill overlap):</strong>{" "}
+                        {role.provisionalMatchedSkills.join(", ")}
+                      </span>
+                    )}
+
+                    {role.missingTechnicalSkills?.length > 0 && (
+                      <span style={styles.missingGroup}>
+                        <strong>Priority technical skills not observed:</strong>{" "}
+                        {role.missingTechnicalSkills.join(", ")}
+                        <span style={styles.gapCount}>
+                          {" "}· Showing {role.missingTechnicalSkills.length} prioritized
+                          items of {Number(role.missingTechnicalSkillCount ?? 0)} identified.
+                        </span>
+                        <span style={styles.roleDescription}>
+                          O*NET catalogue gaps are reference indicators, not a
+                          claim that every listed technology is mandatory for
+                          this specialized THRIVYA role.
+                        </span>
+                      </span>
+                    )}
+
+                    {role.missingEssentialSkills?.length > 0 && (
+                      <span style={styles.roleDescription}>
+                        <strong>Essential skills not observed:</strong>{" "}
+                        {role.missingEssentialSkills.join(", ")}
+                        <span style={styles.gapCount}>
+                          {" "}· Showing {role.missingEssentialSkills.length} prioritized
+                          items of {Number(role.missingEssentialSkillCount ?? 0)} identified.
+                        </span>
+                      </span>
+                    )}
+
+                    {role.scoreExplanation && (
+                      <span style={styles.roleDescription}>
+                        {role.scoreExplanation}
+                      </span>
+                    )}
+                  </div>
                 </label>
               );
             })}
@@ -354,7 +476,7 @@ const styles = {
 
   secondaryDisabledButton: {
     color: "#94a3b8",
-    borderColor: "#94a3b8",
+    border: "1px solid #94a3b8",
     cursor: "not-allowed",
   },
 
@@ -390,7 +512,69 @@ const styles = {
   relevance: {
     color: "#2563eb",
     fontSize: "13px",
-    fontWeight: 600,
+    fontWeight: 700,
+  },
+
+  metrics: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+    gap: "10px",
+    marginTop: "4px",
+  },
+
+  metric: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "10px",
+    padding: "9px 11px",
+    border: "1px solid #e2e8f0",
+    borderRadius: "8px",
+    background: "#f8fafc",
+  },
+
+  metricLabel: {
+    color: "#64748b",
+    fontSize: "12px",
+  },
+
+  metricValue: {
+    color: "#172033",
+    fontSize: "13px",
+  },
+
+  skillGroup: {
+    color: "#166534",
+    fontSize: "14px",
+    lineHeight: 1.5,
+  },
+
+  provisionalGroup: {
+    color: "#92400e",
+    fontSize: "14px",
+    lineHeight: 1.5,
+  },
+
+  mappingNote: {
+    color: "#7c4a03",
+    background: "#fffbeb",
+    border: "1px solid #fcd34d",
+    borderRadius: "8px",
+    padding: "9px 11px",
+    fontSize: "13px",
+    lineHeight: 1.5,
+  },
+
+  gapCount: {
+    color: "#64748b",
+    fontSize: "12px",
+    fontWeight: 400,
+  },
+
+  missingGroup: {
+    color: "#9a3412",
+    fontSize: "14px",
+    lineHeight: 1.5,
   },
 
   roleDescription: {

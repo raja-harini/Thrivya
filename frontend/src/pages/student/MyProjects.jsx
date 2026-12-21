@@ -51,7 +51,7 @@ export default function MyProjects() {
   const location = useLocation();
 
   const [projects, setProjects] = useState([]);
-  const [message, setMessage] = useState(
+  const [message] = useState(
     location.state?.message || ""
   );
   const [loading, setLoading] = useState(true);

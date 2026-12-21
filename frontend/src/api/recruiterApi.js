@@ -19,3 +19,8 @@ export async function getJobInterviewers(jobId, department) { return (await axio
 export async function assignJobInterviewer(jobId, shareId, interviewerId) { return (await axiosClient.post(`/recruiter/jobs/${jobId}/matches/${shareId}/assign-interviewer`, { interviewerId: Number(interviewerId) })).data; }
 
 export async function revokeJobInterviewer(jobId, shareId, assignmentId) { return (await axiosClient.delete(`/recruiter/jobs/${jobId}/matches/${shareId}/assignments/${assignmentId}`)).data; }
+
+export async function previewJobDescriptionSkills(payload) {
+  const response = await axiosClient.post("/recruiter/jobs/skills/preview", payload);
+  return response.data;
+}

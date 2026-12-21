@@ -1,0 +1,12 @@
+﻿role_title,role_domain,onet_soc_code,occupation_title,candidate_rank,rationale,dataset_version,review_status
+Java Backend Developer,Backend Development,15-1252.00,Software Developers,1,Software Developers is the closest broad O*NET occupation for designing and implementing Java backend software. O*NET does not define a separate Java/Spring Boot occupation.,2026-12-09,PENDING
+Spring Boot Developer,Backend Development,15-1252.00,Software Developers,1,Spring Boot is a framework specialization within software development; O*NET has no dedicated Spring Boot occupation.,2026-12-09,PENDING
+Full Stack Developer,Software Development,15-1252.00,Software Developers,1,Software Developers is a broad candidate for roles spanning application implementation across tiers.,2026-12-09,PENDING
+Full Stack Developer,Software Development,15-1254.00,Web Developers,2,Web Developers is an alternative if the role's responsibilities are predominantly web UI and web application development.,2026-12-09,PENDING
+Data Analyst,Data and Analytics,15-2051.01,Business Intelligence Analysts,1,"Business Intelligence Analysts is a candidate for reporting, dashboarding, querying and business-data analysis.",2026-12-09,PENDING
+Data Analyst,Data and Analytics,15-2051.00,Data Scientists,2,"Data Scientists is an alternative only if the role includes statistical modelling, machine learning or advanced predictive analysis.",2026-12-09,PENDING
+Machine Learning Engineer,Artificial Intelligence,15-2051.00,Data Scientists,1,"Data Scientists is a candidate where the role emphasizes modelling, experimentation and applied machine learning.",2026-12-09,PENDING
+Machine Learning Engineer,Artificial Intelligence,15-1252.00,Software Developers,2,"Software Developers is an alternative where the role emphasizes production software, ML platform and model-serving engineering.",2026-12-09,PENDING
+Frontend Developer,Frontend Development,15-1254.00,Web Developers,1,Web Developers is the closest O*NET occupation for building and maintaining web interfaces and client-side web applications.,2026-12-09,PENDING
+DevOps Engineer,Cloud and DevOps,15-1244.00,Network and Computer Systems Administrators,1,"Network and Computer Systems Administrators is a candidate for infrastructure operations, deployment environments and systems administration.",2026-12-09,PENDING
+DevOps Engineer,Cloud and DevOps,15-1252.00,Software Developers,2,"Software Developers is an alternative when the role emphasizes CI/CD engineering, automation code and developer-platform tooling.",2026-12-09,PENDING

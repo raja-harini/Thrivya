@@ -29,8 +29,8 @@ export async function uploadResume(file) {
 
   const fileName = file.name.toLowerCase();
 
-  const hasAllowedExtension = allowedExtensions.some((extension) =>
-    fileName.endsWith(extension)
+  const hasAllowedExtension = allowedExtensions.some(
+    (extension) => fileName.endsWith(extension)
   );
 
   const hasAllowedType =
@@ -47,14 +47,11 @@ export async function uploadResume(file) {
   }
 
   const formData = new FormData();
-
-  // This field name must match the backend parameter name.
   formData.append("file", file);
 
   const response = await axiosClient.post(
     "/student/profile/resume",
     formData
-    // Do not manually set Content-Type here.
   );
 
   return response.data;
@@ -71,6 +68,42 @@ export async function getStudentProfile() {
 export async function getResumeHistory() {
   const response = await axiosClient.get(
     "/student/profile/resume-history"
+  );
+
+  return response.data;
+}
+
+// =====================================================
+// Resume classification consent
+// =====================================================
+
+export async function getConsentPolicy() {
+  const response = await axiosClient.get(
+    "/student/consent/policy"
+  );
+
+  return response.data;
+}
+
+export async function getConsentStatus() {
+  const response = await axiosClient.get(
+    "/student/consent/status"
+  );
+
+  return response.data;
+}
+
+export async function grantResumeClassificationConsent() {
+  const response = await axiosClient.post(
+    "/student/consent/grant"
+  );
+
+  return response.data;
+}
+
+export async function withdrawResumeClassificationConsent() {
+  const response = await axiosClient.post(
+    "/student/consent/withdraw"
   );
 
   return response.data;
@@ -162,6 +195,27 @@ export async function getSkillGapHistory() {
   return response.data;
 }
 
+
+// =====================================================
+// O*NET reference-based skill-gap analysis
+// =====================================================
+
+export async function runOnetSkillGapAnalysis() {
+  const response = await axiosClient.post(
+    "/student/skill-gaps/onet-analysis"
+  );
+
+  return response.data;
+}
+
+export async function getLatestOnetSkillGapAnalysis() {
+  const response = await axiosClient.get(
+    "/student/skill-gaps/onet-analysis/latest"
+  );
+
+  return response.data;
+}
+
 // =====================================================
 // Learning progress
 // =====================================================
@@ -179,10 +233,7 @@ export async function updateSkillProgress(progressData) {
 // Learning recommendations
 // =====================================================
 
-export async function getRecommendations(
-  skillName,
-  type
-) {
+export async function getRecommendations(skillName, type) {
   const response = await axiosClient.get(
     "/student/recommendations",
     {
@@ -247,10 +298,7 @@ export async function getMyProjects() {
   return response.data;
 }
 
-export async function updateProjectEvidence(
-  projectId,
-  data
-) {
+export async function updateProjectEvidence(projectId, data) {
   const id = Number(projectId);
 
   if (!Number.isSafeInteger(id) || id <= 0) {
@@ -279,5 +327,47 @@ export async function generateResumeContent() {
   return response.data;
 }
 
-export async function getMyInterviewSchedules(){return (await axiosClient.get("/student/interviews/schedules")).data;}
-export async function getMyInterviewFeedback(){return (await axiosClient.get("/student/interviews/feedback")).data;}
+// =====================================================
+// Interviews
+// =====================================================
+
+export async function getMyInterviewSchedules() {
+  const response = await axiosClient.get(
+    "/student/interviews/schedules"
+  );
+
+  return response.data;
+}
+
+export async function getMyInterviewFeedback() {
+  const response = await axiosClient.get(
+    "/student/interviews/feedback"
+  );
+
+  return response.data;
+}
+
+// =====================================================
+// Skill normalization preview (read-only)
+// =====================================================
+
+export async function getSkillNormalizationPreview() {
+  const response = await axiosClient.post(
+    "/student/skills/normalization/preview"
+  );
+
+  return response.data;
+}
+
+
+// =====================================================
+// Jobspiq India market-demand snapshot (read-only)
+// =====================================================
+
+export async function getMarketDemandInsights() {
+  const response = await axiosClient.get(
+    "/student/market-demand"
+  );
+
+  return response.data;
+}

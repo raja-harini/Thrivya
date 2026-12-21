@@ -8,24 +8,22 @@ import {
 } from "../../api/recruiterApi";
 
 function MatchGroup({ title, candidates, label, jobId, interviewers, assigned, onAssign, onRevoke }) {
-  const [assignmentsByShare, setAssignmentsByShare] = useState({});
-
-  useEffect(() => {
-    const next = {};
-    for (const candidate of candidates) {
-      next[candidate.shareId] = candidate.assignedInterviewers || [];
-    }
-    setAssignmentsByShare(next);
-  }, [candidates]);
+  const [assignmentOverrides, setAssignmentOverrides] = useState({});
+  const assignmentsByShare = Object.fromEntries(
+    candidates.map((candidate) => [
+      candidate.shareId,
+      assignmentOverrides[candidate.shareId] ?? candidate.assignedInterviewers ?? [],
+    ])
+  );
 
   async function assignCandidate(shareId, interviewerId) {
     if (!interviewerId) return;
     const result = await onAssign(shareId, interviewerId);
     if (result) {
-      setAssignmentsByShare(current => ({
+      setAssignmentOverrides(current => ({
         ...current,
         [shareId]: [
-          ...(current[shareId] || []).filter(item => item.interviewerId !== result.interviewerId),
+          ...((current[shareId] ?? assignmentsByShare[shareId] ?? []).filter(item => item.interviewerId !== result.interviewerId)),
           {
             assignmentId: result.assignmentId,
             interviewerId: result.interviewerId,
@@ -40,9 +38,9 @@ function MatchGroup({ title, candidates, label, jobId, interviewers, assigned, o
   async function revokeCandidate(shareId, assignment) {
     const result = await onRevoke(shareId, assignment.assignmentId);
     if (result) {
-      setAssignmentsByShare(current => ({
+      setAssignmentOverrides(current => ({
         ...current,
-        [shareId]: (current[shareId] || []).filter(item => item.assignmentId !== assignment.assignmentId),
+        [shareId]: (current[shareId] ?? assignmentsByShare[shareId] ?? []).filter(item => item.assignmentId !== assignment.assignmentId),
       }));
     }
   }
@@ -63,7 +61,8 @@ function MatchGroup({ title, candidates, label, jobId, interviewers, assigned, o
                   <div>
                     <h3>{candidate.candidateName || "Shared candidate"}</h3>
                     <p className="career-muted">{candidate.targetRole || "Target role not recorded"}</p>
-                    <strong>{candidate.matchPercentage}% JD skill match</strong>
+                    <strong>{candidate.matchPercentage}% required-skill profile overlap</strong>
+                    <p className="career-muted">Calculated from the candidate's currently shared skill claims. This is not verified proficiency or an employability prediction.</p>
                   </div>
                   <label style={{ minWidth: 240 }}>
                     Assign interviewer
@@ -94,10 +93,33 @@ function MatchGroup({ title, candidates, label, jobId, interviewers, assigned, o
                   </div>
                 )}
 
+                <p>
+                  <strong>Required-skill coverage:</strong>{" "}
+                  {(candidate.matchedSkills?.length || 0)} /{" "}
+                  {((candidate.matchedSkills?.length || 0) + (candidate.missingSkills?.length || 0))}{" "}
+                  required skills matched
+                </p>
                 <p><strong>Matched required skills:</strong> {candidate.matchedSkills?.join(", ") || "None"}</p>
                 <p><strong>Missing required skills:</strong> {candidate.missingSkills?.join(", ") || "No required skills missing"}</p>
+                {(candidate.matchedPreferredSkills?.length > 0 || candidate.missingPreferredSkills?.length > 0) && (
+                  <>
+                    <p><strong>Matched preferred skills:</strong> {candidate.matchedPreferredSkills?.join(", ") || "None"}</p>
+                    <p><strong>Missing preferred skills:</strong> {candidate.missingPreferredSkills?.join(", ") || "None"}</p>
+                    <p className="career-muted">Preferred skills are shown separately and do not affect the required-skill match percentage.</p>
+                  </>
+                )}
                 <p><strong>Submitted artifacts:</strong> {candidate.evidenceShared ? candidate.evidenceArtifactCount : "Not shared"}</p>
                 <p><strong>Reviewed supported skills:</strong> {candidate.reviewResultsShared ? (candidate.reviewedSupportedSkills?.join(", ") || "No supported review recorded") : "Review results not shared"}</p>
+                {candidate.evidenceShared && Number(candidate.evidenceArtifactCount || 0) === 0 && (
+                  <Notice type="info">
+                    No evidence artifacts have been submitted for this shared profile. The skill-overlap percentage reflects profile claims only; no practical skill demonstration is available to assess here.
+                  </Notice>
+                )}
+                {!candidate.evidenceShared && (
+                  <Notice type="info">
+                    Evidence artifacts are not included in this share. The skill-overlap percentage reflects profile claims only; evidence cannot be assessed from this view.
+                  </Notice>
+                )}
                 <p className="career-muted">Access: active share for this job opportunity. Profile and evidence permissions are rechecked on open.</p>
                 <Link className="career-button" to={`/recruiter/career-evidence/shared/${candidate.shareId}?jobId=${jobId}`}>Open permitted profile</Link>
               </article>
@@ -110,34 +132,44 @@ function MatchGroup({ title, candidates, label, jobId, interviewers, assigned, o
 }
 
 export default function CandidateSearch({ candidates = { exactMatches: [], partialMatches: [] }, loading, error, jobId }) {
-  const [interviewers, setInterviewers] = useState([]);
+  const [interviewerResult, setInterviewerResult] = useState(null);
   const [assigned, setAssigned] = useState({});
   const [notice, setNotice] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
-  const [interviewerLoadError, setInterviewerLoadError] = useState("");
-  const [loadingInterviewers, setLoadingInterviewers] = useState(false);
 
   useEffect(() => {
+    if (!jobId) return undefined;
+
     let active = true;
-    if (!jobId) {
-      setInterviewers([]);
-      setInterviewerLoadError("");
-      return undefined;
-    }
-    setLoadingInterviewers(true);
-    setInterviewerLoadError("");
     getJobInterviewers(jobId)
-      .then(items => { if (active) setInterviewers(Array.isArray(items) ? items : []); })
-      .catch(error => {
+      .then(items => {
         if (active) {
-          setInterviewers([]);
-          setInterviewerLoadError(error.response?.data?.message || "Could not load company interviewers. Check recruiter authorization and organization registration.");
+          setInterviewerResult({
+            jobId,
+            items: Array.isArray(items) ? items : [],
+            error: "",
+          });
         }
       })
-      .finally(() => { if (active) setLoadingInterviewers(false); });
-    return () => { active = false; };
+      .catch(error => {
+        if (active) {
+          setInterviewerResult({
+            jobId,
+            items: [],
+            error: error.response?.data?.message || "Could not load company interviewers. Check recruiter authorization and organization registration.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [jobId]);
 
+  const resultMatchesJob = interviewerResult?.jobId === jobId;
+  const interviewers = resultMatchesJob ? interviewerResult.items : [];
+  const interviewerLoadError = resultMatchesJob ? interviewerResult.error : "";
+  const loadingInterviewers = Boolean(jobId) && !resultMatchesJob;
   const departments = [...new Set(interviewers.map(item => item.department).filter(Boolean))].sort();
   const visibleInterviewers = departmentFilter ? interviewers.filter(item => item.department === departmentFilter) : interviewers;
 
@@ -177,7 +209,10 @@ export default function CandidateSearch({ candidates = { exactMatches: [], parti
   const partial = candidates.partialMatches || [];
   return (
     <div className="career-list">
-      <Notice>Results are limited to students who actively shared their profile for this JD. Interviewer options are restricted to technical interviewers registered with the recruiter's company organization.</Notice>
+      <Notice>
+        Results are limited to students who actively shared their profile for this JD. Interviewer options are restricted to technical interviewers registered with the recruiter's company organization.
+        The percentage is matched required skills divided by all required skills, using the candidate's currently shared skill claims. It is a profile-claim overlap measure, not verified proficiency or an employability prediction. Submitted artifacts and reviewer outcomes are displayed separately and count only when the student shares those permissions. Matching currently compares normalized canonical skill labels; it is not semantic or alias-based matching. Profiles with zero required-skill overlap are omitted from these results.
+      </Notice>
       {notice && <Notice>{notice}</Notice>}
       {loadingInterviewers && <Notice>Loading technical interviewers registered under your company…</Notice>}
       {interviewerLoadError && <Notice type="error">{interviewerLoadError}</Notice>}

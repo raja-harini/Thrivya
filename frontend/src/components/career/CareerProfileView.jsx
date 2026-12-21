@@ -1,13 +1,11 @@
-import React from "react";
 import { Link } from "react-router-dom";
 
 import CareerContextSections from "./CareerContextSections";
 import {
-  formatDate,
-  humanize,
   Notice,
   StatusBadge,
 } from "./CareerUI";
+import { formatDate, humanize } from "./CareerUtils";
 
 export default function CareerProfileView({
   profile,
@@ -239,7 +237,13 @@ function mergeClaimsBySource(claims) {
   )[0];
   const uniqueText = (values) => [...new Set(values
     .filter(Boolean)
-    .flatMap((value) => String(value).split(/\r?\n/))
+    .flatMap((value) => String(value)
+      // Older API rows may contain literal "\n" separators rather than
+      // actual line breaks. Normalize them before de-duplicating display text.
+      .replace(/\\r\\n/g, "\n")
+      .replace(/\\n/g, "\n")
+      .replace(/\\r/g, "\n")
+      .split(/\r?\n/))
     .map((value) => value.trim())
     .filter(Boolean))];
   const artifactIds = [...new Set(claims.flatMap((item) => item.artifactIds || []))];

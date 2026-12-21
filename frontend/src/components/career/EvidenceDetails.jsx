@@ -1,6 +1,5 @@
+import { formatDate, humanize } from "./CareerUtils";
 import {
-  formatDate,
-  humanize,
   Notice,
   SafeExternalLink,
   StatusBadge,

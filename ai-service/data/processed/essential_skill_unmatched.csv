@@ -1,0 +1,7 @@
+﻿onet_skill,onet_skill_key,onet_element_ids,skill_group,source,canonical_skill,esco_uri,aliases,esco_skill_type,esco_reuse_level,mapping_method,match_score,review_status,dataset_version,technology_key,auto_review_status,auto_review_reason,auto_review_confidence
+Active Learning,active learning,2.A.2.b,ESSENTIAL_SKILL,ONET_ESSENTIAL_SKILL,,,,,,UNMATCHED,0.6618,UNMATCHED,2026-12-09,,UNMATCHED,No ESCO candidate was produced by the crosswalk builder.,0.0
+Monitoring,monitoring,2.A.2.d,ESSENTIAL_SKILL,ONET_ESSENTIAL_SKILL,,,,,,UNMATCHED,0.7167,UNMATCHED,2026-12-09,,UNMATCHED,No ESCO candidate was produced by the crosswalk builder.,0.0
+Reading Comprehension,reading comprehension,2.A.1.a,ESSENTIAL_SKILL,ONET_ESSENTIAL_SKILL,,,,,,UNMATCHED,0.6119,UNMATCHED,2026-12-09,,UNMATCHED,No ESCO candidate was produced by the crosswalk builder.,0.0
+Science,science,2.A.1.f,ESSENTIAL_SKILL,ONET_ESSENTIAL_SKILL,,,,,,UNMATCHED,0.6806,UNMATCHED,2026-12-09,,UNMATCHED,No ESCO candidate was produced by the crosswalk builder.,0.0
+Speaking,speaking,2.A.1.d,ESSENTIAL_SKILL,ONET_ESSENTIAL_SKILL,,,,,,UNMATCHED,0.695,UNMATCHED,2026-12-09,,UNMATCHED,No ESCO candidate was produced by the crosswalk builder.,0.0
+Writing,writing,2.A.1.c,ESSENTIAL_SKILL,ONET_ESSENTIAL_SKILL,,,,,,UNMATCHED,0.6806,UNMATCHED,2026-12-09,,UNMATCHED,No ESCO candidate was produced by the crosswalk builder.,0.0

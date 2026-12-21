@@ -1,0 +1,3 @@
+onet_skill,esco_skill,esco_uri,mapping_method,match_score,review_status
+Critical Thinking,think critically,http://data.europa.eu/esco/skill/7dd94ad3-13d6-43fe-8b94-51fcbf67ced9,FUZZY_MATCH,0.7858,PENDING
+Learning Strategies,use learning strategies,http://data.europa.eu/esco/skill/a44c0ed6-68b1-457a-9c6d-ea8487bdfeb2,FUZZY_MATCH,0.8214,PENDING

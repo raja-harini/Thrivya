@@ -1,6 +1,7 @@
 package com.example.thrivya.controller;
 
 import com.example.thrivya.dto.request.CreateJobRequest;
+import com.example.thrivya.dto.request.JobSkillPreviewRequest;
 import com.example.thrivya.dto.response.CandidateMatchResultsResponse;
 import com.example.thrivya.dto.response.RecruiterJobResponse;
 import com.example.thrivya.service.RecruiterService;
@@ -22,6 +23,12 @@ public class RecruiterController {
     public Map<String, Object> dashboard(Authentication authentication) {
         return Map.of("role", "RECRUITER", "title", "Recruiter Dashboard",
                 "message", "Recruiter dashboard accessed", "email", authentication.getName());
+    }
+
+    @PostMapping("/jobs/skills/preview")
+    public Map<String, Object> previewJobSkills(Authentication authentication,
+                                                @Valid @RequestBody JobSkillPreviewRequest request) {
+        return recruiterService.previewJobSkills(authentication.getName(), request);
     }
 
     @PostMapping("/jobs")

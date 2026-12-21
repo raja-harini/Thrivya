@@ -30,16 +30,57 @@ public class InterviewerService {
 
     @Transactional
     public Map<String,Object> schedule(String email,Long studentId,Map<String,Object> request){
-        User interviewer=access.requireActor(email,"TECH_INTERVIEWER");access.requireReviewerAssignment(interviewer,studentId);User student=access.requireStudent(studentId);
+        User interviewer=access.requireActor(email,"TECH_INTERVIEWER");
+        access.requireReviewerAssignment(interviewer,studentId);
+        User student=access.requireStudent(studentId);
+
+        final java.time.Instant startsAt;
+        final int duration;
+        final String mode;
+        final String meetingLink;
+        final String notes;
         try {
-            java.time.Instant startsAt=java.time.Instant.parse(String.valueOf(request.get("startsAt")));
-            int duration=Integer.parseInt(String.valueOf(request.get("durationMinutes")));
-            if(!startsAt.isAfter(java.time.Instant.now()) || duration<15 || duration>240) throw new IllegalArgumentException();
-            String mode=String.valueOf(request.getOrDefault("meetingMode","ONLINE")).toUpperCase(Locale.ROOT);
-            if(!Set.of("ONLINE","IN_PERSON","PHONE").contains(mode)) throw new IllegalArgumentException();
-            InterviewSchedule saved=scheduleRepository.save(InterviewSchedule.builder().student(student).interviewer(interviewer).startsAt(startsAt).durationMinutes(duration).meetingMode(mode).meetingLink((String)request.get("meetingLink")).notes((String)request.get("notes")).build());
-            Map<String,Object> out=new LinkedHashMap<>();out.put("id",saved.getId());out.put("studentId",studentId);out.put("startsAt",saved.getStartsAt());out.put("durationMinutes",duration);out.put("meetingMode",mode);out.put("meetingLink",saved.getMeetingLink());out.put("status",saved.getStatus());return out;
-        } catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Provide a future ISO-8601 start time, duration from 15 to 240 minutes, and valid meeting mode");}
+            startsAt=java.time.Instant.parse(String.valueOf(request.get("startsAt")));
+            duration=Integer.parseInt(String.valueOf(request.get("durationMinutes")));
+            mode=String.valueOf(request.getOrDefault("meetingMode","ONLINE")).toUpperCase(Locale.ROOT);
+            Object rawLink=request.get("meetingLink");
+            Object rawNotes=request.get("notes");
+            meetingLink=rawLink==null?null:rawLink.toString().trim();
+            notes=rawNotes==null?null:rawNotes.toString().trim();
+            if(!startsAt.isAfter(java.time.Instant.now()) || duration<15 || duration>240
+                    || !Set.of("ONLINE","IN_PERSON","PHONE").contains(mode)
+                    || (meetingLink!=null && meetingLink.length()>1000)
+                    || (notes!=null && notes.length()>10000)) {
+                throw new IllegalArgumentException();
+            }
+        } catch(Exception ex) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Provide a future ISO-8601 start time, duration from 15 to 240 minutes, a valid meeting mode, and notes/link within the allowed length");
+        }
+
+        java.time.Instant endsAt=startsAt.plus(java.time.Duration.ofMinutes(duration));
+        boolean interviewerBusy=InterviewScheduleConflictChecker.hasConflict(
+                scheduleRepository.findAllByInterviewer_IdOrderByStartsAtDesc(interviewer.getId()),startsAt,endsAt);
+        boolean studentBusy=InterviewScheduleConflictChecker.hasConflict(
+                scheduleRepository.findAllByStudent_IdOrderByStartsAtDesc(studentId),startsAt,endsAt);
+        if(interviewerBusy || studentBusy) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    interviewerBusy
+                            ? "This interviewer already has an interview scheduled during the selected time"
+                            : "This student already has an interview scheduled during the selected time");
+        }
+
+        InterviewSchedule saved=scheduleRepository.save(InterviewSchedule.builder()
+                .student(student).interviewer(interviewer).startsAt(startsAt)
+                .durationMinutes(duration).meetingMode(mode).meetingLink(meetingLink)
+                .notes(notes).build());
+        Map<String,Object> out=new LinkedHashMap<>();
+        out.put("id",saved.getId());out.put("studentId",studentId);out.put("startsAt",saved.getStartsAt());
+        out.put("durationMinutes",duration);out.put("meetingMode",mode);out.put("meetingLink",saved.getMeetingLink());
+        out.put("status",saved.getStatus());
+        return out;
     }
 
     @Transactional(readOnly=true)

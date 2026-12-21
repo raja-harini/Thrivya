@@ -1,6 +1,8 @@
+
 package com.example.thrivya.security;
 
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -39,7 +41,6 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        // Preserve your existing password-encoding strategy.
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 
@@ -73,9 +74,7 @@ public class SecurityConfig {
                         cors.configurationSource(corsConfigurationSource)
                 )
 
-                // Appropriate for this API while authentication is supplied
-                // explicitly through the Authorization: Bearer header.
-                // Revisit CSRF protection if you switch to authentication cookies.
+                // Stateless JWT authentication.
                 .csrf(csrf -> csrf.disable())
 
                 .sessionManagement(session ->
@@ -94,7 +93,7 @@ public class SecurityConfig {
 
                 .exceptionHandling(exceptions -> exceptions
 
-                        // T08: protected endpoint without authentication.
+                        // 401 - Authentication required.
                         .authenticationEntryPoint(
                                 (request, response, exception) -> {
                                     response.setStatus(
@@ -117,7 +116,7 @@ public class SecurityConfig {
                                 }
                         )
 
-                        // T07: authenticated user without the required role.
+                        // 403 - Authenticated but insufficient permissions.
                         .accessDeniedHandler(
                                 (request, response, exception) -> {
                                     response.setStatus(
@@ -143,35 +142,50 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(authorize -> authorize
 
+                        // Allow CORS preflight requests.
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
+                        // Swagger UI and OpenAPI documentation.
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**"
+                        ).permitAll()
+
+                        // Public authentication endpoints.
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/error"
                         ).permitAll()
 
+                        // Student endpoints.
                         .requestMatchers(
                                 "/api/student/**"
                         ).hasRole("STUDENT")
 
+                        // Placement endpoints.
                         .requestMatchers(
                                 "/api/placement/**"
                         ).hasRole("PLACEMENT_CELL")
 
+                        // Recruiter endpoints.
                         .requestMatchers(
                                 "/api/recruiter/**"
                         ).hasRole("RECRUITER")
 
+                        // Interviewer endpoints.
                         .requestMatchers(
                                 "/api/interviewer/**"
                         ).hasRole("TECH_INTERVIEWER")
 
+                        // Everything else requires authentication.
                         .anyRequest().authenticated()
                 )
 
+                // JWT filter.
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class

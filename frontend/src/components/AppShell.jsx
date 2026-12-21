@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import LogoutButton from "./LogoutButton";
 
 const NAV = {
   STUDENT: [
     ["OVERVIEW", [["⌂", "Dashboard", "/student"]]],
-    ["CAREER SETUP", [["◎", "Profile setup", "/student/setup"], ["⇧", "Resume upload", "/student/resume-upload"], ["✎", "Manual skills", "/student/manual-skills"], ["◈", "Learning preferences", "/student/input-preference"], ["✦", "Role suggestions", "/student/role-selection"], ["▤", "My skills", "/student/skills"]]],
+    ["CAREER SETUP", [["◎", "Profile setup", "/student/setup"], ["⇧", "Resume upload", "/student/resume-upload"], ["✎", "Manual skills", "/student/manual-skills"], ["◈", "Learning preferences", "/student/input-preference"], ["✦", "Role suggestions", "/student/role-selection"], ["▤", "My skills", "/student/skills"], ["⌕", "Skill normalization", "/student/skill-normalization"]]],
     ["INSIGHTS", [["◉", "ATS analysis", "/student/ats"], ["⌁", "Skill gaps", "/student/skill-gaps"], ["◷", "Gap history", "/student/skill-gap-history"], ["▥", "Resume versions", "/student/resume-versions"]]],
     ["GROWTH", [["↗", "Learning progress", "/student/progress"], ["◇", "My projects", "/student/my-projects"], ["✧", "Resume content", "/student/resume-content"]]],
     ["CAREER EVIDENCE", [["⬡", "Evidence profile", "/student/career-evidence"], ["✓", "Skill claims", "/student/career-evidence/claims"], ["⇄", "Recruiter sharing", "/student/career-evidence/sharing"]]],
@@ -30,9 +30,14 @@ export default function AppShell({ children }) {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const user = useMemo(() => {
-    try { return JSON.parse(localStorage.getItem("thrivyaUser") || "{}"); } catch { return {}; }
-  }, [location.pathname]);
+  const user = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("thrivyaUser") || "{}");
+    } catch {
+      // Keep the default empty user when stored data is invalid.
+      return {};
+    }
+  })();
   const role = user.accountRole;
   const nav = NAV[role];
   const publicPage = ["/", "/home", "/login", "/register"].includes(location.pathname) || !nav;

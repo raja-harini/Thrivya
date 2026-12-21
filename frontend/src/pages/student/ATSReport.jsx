@@ -17,19 +17,20 @@ export default function ATSReport() {
   const [loading, setLoading] =
     useState(false);
 
-  async function loadLatestReport() {
-    try {
-      const result =
-        await getLatestATSReport();
-
-      setReport(result);
-    } catch {
-      // No report may exist yet.
-    }
-  }
-
   useEffect(() => {
-    loadLatestReport();
+    let active = true;
+
+    getLatestATSReport()
+      .then((result) => {
+        if (active) setReport(result);
+      })
+      .catch(() => {
+        // No report may exist yet.
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleGenerate() {

@@ -13,24 +13,43 @@ import { syncClaims } from "../../api/careerEvidenceApi";
 
 export default function CareerEvidenceProfile() {
   const query = useCareerQuery("/student/career-profile");
+  const reloadCareerQuery = query.reload;
   const [syncError, setSyncError] = useState("");
 
   const loadProfile = useCallback(async () => {
     try {
-      setSyncError("");
       await syncClaims();
-      query.reload();
+      setSyncError("");
+      reloadCareerQuery();
     } catch (requestError) {
       setSyncError(
         requestError.response?.data?.message ||
           "Unable to load career profile"
       );
     }
-  }, [query.reload]);
+  }, [reloadCareerQuery]);
 
   useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+    let active = true;
+
+    syncClaims()
+      .then(() => {
+        if (!active) return;
+        setSyncError("");
+        reloadCareerQuery();
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setSyncError(
+          requestError.response?.data?.message ||
+            "Unable to load career profile"
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadCareerQuery]);
 
   return (
     <CareerPage

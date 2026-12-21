@@ -8,11 +8,11 @@ import {
 } from "../../api/careerEvidenceApi";
 import {
   CareerPage,
-  formatDate,
   Notice,
   QueryState,
   StatusBadge,
 } from "../../components/career/CareerUI";
+import { formatDate } from "../../components/career/CareerUtils";
 
 export default function CareerProfileSharing() {
   const query = useCareerQuery(

@@ -5,9 +5,13 @@ import {
 } from "../api/careerEvidenceApi";
 
 export default function useCareerQuery(path) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(Boolean(path));
-  const [error, setError] = useState("");
+  const [result, setResult] = useState({
+    path,
+    revision: 0,
+    data: null,
+    loading: Boolean(path),
+    error: "",
+  });
   const [revision, setRevision] = useState(0);
 
   const reload = useCallback(() => {
@@ -16,33 +20,27 @@ export default function useCareerQuery(path) {
 
   useEffect(() => {
     if (!path) {
-      setData(null);
-      setLoading(false);
-      setError("");
-      return;
+      return undefined;
     }
 
     const controller = new AbortController();
     let active = true;
 
-    setLoading(true);
-    setError("");
-    setData(null);
-
     getCareerData(path, controller.signal)
-      .then((result) => {
+      .then((data) => {
         if (active) {
-          setData(result);
+          setResult({ path, revision, data, loading: false, error: "" });
         }
       })
       .catch((requestError) => {
         if (active && !controller.signal.aborted) {
-          setError(careerErrorMessage(requestError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
+          setResult({
+            path,
+            revision,
+            data: null,
+            loading: false,
+            error: careerErrorMessage(requestError),
+          });
         }
       });
 
@@ -52,10 +50,12 @@ export default function useCareerQuery(path) {
     };
   }, [path, revision]);
 
+  const isCurrentPath = result.path === path && result.revision === revision;
+
   return {
-    data,
-    loading,
-    error,
+    data: isCurrentPath ? result.data : null,
+    loading: path ? (!isCurrentPath || result.loading) : false,
+    error: isCurrentPath ? result.error : "",
     reload,
   };
 }

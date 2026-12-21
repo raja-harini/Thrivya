@@ -103,30 +103,54 @@ public class SkillClaim {
     public void mergeSourceProvenance(String incoming) {
         if (incoming == null || incoming.isBlank()) return;
         java.util.LinkedHashMap<String, String> sources = new java.util.LinkedHashMap<>();
-        if (sourceProvenance != null && !sourceProvenance.isBlank()) {
-            for (String line : sourceProvenance.split("\\R")) {
-                if (!line.isBlank()) sources.put(provenanceKey(line), line.trim());
+        addProvenanceLines(sources, sourceProvenance);
+        addProvenanceLines(sources, incoming);
+        sourceProvenance = String.join("\n", sources.values());
+    }
+
+    private void addProvenanceLines(
+            java.util.LinkedHashMap<String, String> sources,
+            String value
+    ) {
+        for (String line : normalizeLineBreaks(value).split("\\R")) {
+            String trimmed = line.trim();
+            if (!trimmed.isBlank()) {
+                // A source record is unique by type, record ID and skill.
+                // Re-syncing it replaces its excerpt instead of duplicating it.
+                sources.put(provenanceKey(trimmed), trimmed);
             }
         }
-        for (String line : incoming.split("\\R")) {
-            if (!line.isBlank()) sources.put(provenanceKey(line), line.trim());
-        }
-        sourceProvenance = String.join("\n", sources.values());
     }
 
     /** Merge distinct claim wording while retaining one canonical claim record. */
     public void mergeClaimText(String incoming) {
         if (incoming == null || incoming.isBlank()) return;
         java.util.LinkedHashSet<String> lines = new java.util.LinkedHashSet<>();
-        if (claimText != null) {
-            for (String line : claimText.split("\\R")) {
-                if (!line.isBlank()) lines.add(line.trim());
-            }
+        addClaimLines(lines, claimText);
+        addClaimLines(lines, incoming);
+        claimText = String.join("\n", lines);
+    }
+
+    private void addClaimLines(java.util.LinkedHashSet<String> lines, String value) {
+        for (String line : normalizeLineBreaks(value).split("\\R")) {
+            String trimmed = line.trim();
+            if (!trimmed.isBlank()) lines.add(trimmed);
         }
-        for (String line : incoming.split("\\R")) {
-            if (!line.isBlank()) lines.add(line.trim());
-        }
-        claimText = String.join("\\n", lines);
+    }
+
+    /**
+     * Older claim rows may contain the two-character sequences "\\n" or "\\r"
+     * because earlier versions joined claim text with escaped separators.
+     * Normalize both those legacy values and real line endings before merging.
+     */
+    private String normalizeLineBreaks(String value) {
+        if (value == null || value.isEmpty()) return "";
+        return value
+                .replace("\\r\\n", "\n")
+                .replace("\\n", "\n")
+                .replace("\\r", "\n")
+                .replace("\r\n", "\n")
+                .replace('\r', '\n');
     }
 
     /** Source categories contributing to this canonical claim, in first-seen order. */
@@ -134,7 +158,7 @@ public class SkillClaim {
         java.util.LinkedHashSet<String> sources = new java.util.LinkedHashSet<>();
         if (sourceType != null && !sourceType.isBlank()) sources.add(sourceType);
         if (sourceProvenance != null) {
-            for (String line : sourceProvenance.split("\\R")) {
+            for (String line : normalizeLineBreaks(sourceProvenance).split("\\R")) {
                 String trimmed = line.trim();
                 int marker = trimmed.indexOf('#');
                 if (marker > 0) sources.add(trimmed.substring(0, marker).trim());

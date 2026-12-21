@@ -8,11 +8,10 @@ import {
 } from "../../api/careerEvidenceApi";
 import {
   CareerPage,
-  formatDate,
-  humanize,
   Notice,
   QueryState,
 } from "../../components/career/CareerUI";
+import { formatDate, humanize } from "../../components/career/CareerUtils";
 
 const initialClaim = {
   skillId: "",

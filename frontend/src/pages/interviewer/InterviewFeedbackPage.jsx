@@ -8,16 +8,17 @@ const storageKey=id=>`thrivya_interview_question_feedback_${id}`;
 function readSelected(id){try{return JSON.parse(sessionStorage.getItem(storageKey(id))||"[]");}catch{return[];}}
 export default function InterviewFeedbackPage(){
   const {studentId}=useParams();
-  const [candidate,setCandidate]=useState(null),[form,setForm]=useState(initial),[selected,setSelected]=useState(()=>readSelected(studentId)),[error,setError]=useState(""),[message,setMessage]=useState(""),[saving,setSaving]=useState(false);
-  useEffect(()=>{let active=true;getInterviewerCandidate(studentId).then(v=>{if(active)setCandidate(v);}).catch(e=>{if(active)setError(e.response?.data?.message||"Candidate is not assigned to this interviewer");});setSelected(readSelected(studentId));return()=>{active=false;};},[studentId]);
+  const [candidate,setCandidate]=useState(null),[form,setForm]=useState(initial),[selectedByStudent,setSelectedByStudent]=useState({}),[error,setError]=useState(""),[message,setMessage]=useState(""),[saving,setSaving]=useState(false);
+  const selected = selectedByStudent[studentId] ?? readSelected(studentId);
+  useEffect(()=>{let active=true;getInterviewerCandidate(studentId).then(v=>{if(active)setCandidate(v);}).catch(e=>{if(active)setError(e.response?.data?.message||"Candidate is not assigned to this interviewer");});return()=>{active=false;};},[studentId]);
   const artifacts=(candidate?.skillsAndEvidence||[]).flatMap(c=>(c.artifacts||[]).map(a=>({...a,skill:c.skill})));
-  function updateQuestion(id,key,value){setSelected(old=>{const next=old.map(q=>q.id===id?{...q,[key]:value}:q);sessionStorage.setItem(storageKey(studentId),JSON.stringify(next));return next;});}
-  function removeQuestion(id){setSelected(old=>{const next=old.filter(q=>q.id!==id);sessionStorage.setItem(storageKey(studentId),JSON.stringify(next));return next;});}
+  function updateQuestion(id,key,value){setSelectedByStudent(old=>{const current=old[studentId] ?? readSelected(studentId);const next=current.map(q=>q.id===id?{...q,[key]:value}:q);sessionStorage.setItem(storageKey(studentId),JSON.stringify(next));return {...old,[studentId]:next};});}
+  function removeQuestion(id){setSelectedByStudent(old=>{const current=old[studentId] ?? readSelected(studentId);const next=current.filter(q=>q.id!==id);sessionStorage.setItem(storageKey(studentId),JSON.stringify(next));return {...old,[studentId]:next};});}
   async function submit(e){
     e.preventDefault();setError("");setMessage("");setSaving(true);
     try{
       await saveInterviewFeedback(studentId,{...form,evidenceArtifactIds:selectedArtifacts,questionFeedback:selected.map(q=>({questionId:q.id||"",topic:q.topic||"",question:q.question||"",expected:q.expected||"",given:q.given||"",improve:q.improve||""}))});
-      sessionStorage.removeItem(storageKey(studentId));setSelected([]);setMessage("Interview feedback published. The student can view it from the Interviewer Feedback section of their dashboard.");
+      sessionStorage.removeItem(storageKey(studentId));setSelectedByStudent(old=>({...old,[studentId]:[]}));setMessage("Interview feedback published. The student can view it from the Interviewer Feedback section of their dashboard.");
     }catch(e){setError(e.response?.data?.message||"Unable to save feedback");}
     finally{setSaving(false);}
   }

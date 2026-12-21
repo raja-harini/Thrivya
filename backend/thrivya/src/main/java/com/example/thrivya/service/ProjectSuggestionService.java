@@ -106,6 +106,11 @@ public class ProjectSuggestionService {
                         )
                 );
 
+        if (currentGap.getGapPercentage() == null
+                || currentGap.getGapPercentage() <= 0) {
+            return List.of();
+        }
+
         String selectedSkillName = normalize(
                 currentGap.getSkill().getCanonicalName()
         );
@@ -143,6 +148,9 @@ public class ProjectSuggestionService {
                         profile.getSelectedRole().getId()
                 )
                 .stream()
+                // Do not recommend a project that covers none of the student's
+                // currently outstanding gaps.
+                .filter(project -> addressesOutstandingGap(project, latestGaps))
                 .map(project -> toResponse(project, latestGaps))
                 .sorted(projectRanking())
                 .limit(5)
@@ -248,6 +256,26 @@ public class ProjectSuggestionService {
                         createGitHubSearchUrl(project.getTitle())
                 )
                 .build();
+    }
+
+    private boolean addressesOutstandingGap(
+            ProjectSuggestion project,
+            List<SkillGap> latestGaps
+    ) {
+        Set<String> outstandingSkills = latestGaps.stream()
+                .filter(gap -> gap.getGapPercentage() != null)
+                .filter(gap -> gap.getGapPercentage() > 0)
+                .filter(gap -> gap.getSkill() != null)
+                .map(gap -> normalize(gap.getSkill().getCanonicalName()))
+                .collect(Collectors.toSet());
+
+        if (outstandingSkills.isEmpty()) {
+            return false;
+        }
+
+        return splitLinesOrCommas(project.getSkillsCovered()).stream()
+                .map(this::normalize)
+                .anyMatch(outstandingSkills::contains);
     }
 
     /**

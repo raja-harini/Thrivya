@@ -34,4 +34,7 @@ public class ResourceResponse {
     private Boolean verified;
 
     private String source;
+
+    /** Why this resource is relevant to the student's latest skill-gap analysis. */
+    private String reason;
 }

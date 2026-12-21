@@ -7,10 +7,51 @@ const storageKey=id=>`thrivya_interview_question_feedback_${id}`;
 function readSelected(id){try{return JSON.parse(sessionStorage.getItem(storageKey(id))||"[]");}catch{return[];}}
 export default function QuestionGenerationPage(){
   const {studentId}=useParams();
-  const [questions,setQuestions]=useState([]),[selected,setSelected]=useState(()=>readSelected(studentId)),[error,setError]=useState(""),[loading,setLoading]=useState(false),[generatedAt,setGeneratedAt]=useState(null);
-  async function generate(){setLoading(true);setError("");try{const rows=await generateInterviewQuestions(studentId);setQuestions(Array.isArray(rows)?rows:[]);setGeneratedAt(new Date());}catch(e){setError(e.response?.data?.message||"Unable to generate candidate-specific questions");}finally{setLoading(false);}}
-  useEffect(()=>{setSelected(readSelected(studentId));generate();},[studentId]);
-  function add(q){setSelected(old=>{if(old.some(x=>x.id===q.id))return old;const next=[...old,{...q,expected:"",given:"",improve:""}];sessionStorage.setItem(storageKey(studentId),JSON.stringify(next));return next;});}
+  const [questions,setQuestions]=useState([]),[selectedByStudent,setSelectedByStudent]=useState({}),[error,setError]=useState(""),[loading,setLoading]=useState(true),[generatedAt,setGeneratedAt]=useState(null);
+  const selected = selectedByStudent[studentId] ?? readSelected(studentId);
+  async function generate(){
+    setLoading(true);
+    setError("");
+    try {
+      const rows = await generateInterviewQuestions(studentId);
+      setQuestions(Array.isArray(rows) ? rows : []);
+      setGeneratedAt(new Date());
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to generate candidate-specific questions");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    generateInterviewQuestions(studentId)
+      .then((rows) => {
+        if (active) {
+          setQuestions(Array.isArray(rows) ? rows : []);
+          setGeneratedAt(new Date());
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.message || "Unable to generate candidate-specific questions");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [studentId]);
+
+  function add(q){
+    setSelectedByStudent(old=>{
+      const current = old[studentId] ?? readSelected(studentId);
+      if(current.some(x=>x.id===q.id)) return old;
+      const next=[...current,{...q,expected:"",given:"",improve:""}];
+      sessionStorage.setItem(storageKey(studentId),JSON.stringify(next));
+      return {...old,[studentId]:next};
+    });
+  }
   return <CareerPage title="Candidate-specific interview questions" backTo="/interviewer/candidates" description="A fresh question set is generated from the candidate's current profile, claims, selected role and projects each time you generate. Review every question in context.">
     {error&&<Notice type="error">{error}</Notice>}
     <section className="career-card">

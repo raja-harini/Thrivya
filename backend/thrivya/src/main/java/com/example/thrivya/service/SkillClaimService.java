@@ -30,6 +30,7 @@ public class SkillClaimService {
     private final EvidenceAccessService access;
     private final EntityManager entityManager;
     private final SkillClaimDeduplicationService deduplicationService;
+    private final ClaimProvenanceOwnershipService provenanceOwnershipService;
 
     @Transactional
     public CareerSkillResponse create(
@@ -165,6 +166,15 @@ public class SkillClaimService {
             SkillClaim claim
     ) {
 
+        List<String> verifiedProvenance =
+                provenanceOwnershipService.getOwnedProvenanceLines(
+                        claim.getUser(), claim
+                );
+        boolean primarySourceOwned =
+                provenanceOwnershipService.isOwnedPrimarySource(
+                        claim.getUser(), claim
+                );
+
         return CareerSkillResponse.builder()
                 .skillId(claim.getSkill().getId())
                 .skillName(
@@ -173,12 +183,20 @@ public class SkillClaimService {
                 .claimId(claim.getId())
                 .claimText(claim.getClaimText())
                 .claimSourceType(
-                        claim.getSourceType()
+                        primarySourceOwned ? claim.getSourceType() : null
                 )
-                .claimSources(claim.getClaimSources())
-                .sourceProvenance(claim.getSourceProvenance())
+                .claimSources(
+                        provenanceOwnershipService.getSourceTypes(
+                                verifiedProvenance, claim.getSourceType(), primarySourceOwned
+                        )
+                )
+                .sourceProvenance(
+                        verifiedProvenance.isEmpty()
+                                ? null
+                                : String.join("\n", verifiedProvenance)
+                )
                 .claimSourceRecordId(
-                        claim.getSourceRecordId()
+                        primarySourceOwned ? claim.getSourceRecordId() : null
                 )
                 .claimCreatedAt(
                         claim.getCreatedAt()

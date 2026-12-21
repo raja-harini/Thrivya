@@ -48,7 +48,7 @@ export default function ATSHistory() {
           <p>No ATS reports are available yet.</p>
         )}
 
-        {history.map((item, index) => (
+        {history.map((item) => (
           <article
             key={item.reportId}
             style={styles.row}

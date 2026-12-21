@@ -1,3 +1,4 @@
+
 package com.example.thrivya.service;
 
 import com.example.thrivya.dto.response.ProfileInputResponse;
@@ -6,9 +7,13 @@ import com.example.thrivya.dto.response.ResumeVersionResponse;
 import com.example.thrivya.dto.response.SkillResponse;
 import com.example.thrivya.model.*;
 import com.example.thrivya.repository.*;
+
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
@@ -16,6 +21,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProfileService {
 
     private final UserRepository userRepository;
@@ -28,11 +34,18 @@ public class ProfileService {
     private final ProfileSkillPersistenceService profileSkillPersistenceService;
     private final CareerClaimSyncService careerClaimSyncService;
 
+    // Consent and AI integration.
+    private final ConsentService consentService;
+    private final AiServiceClient aiServiceClient;
+    private final AiPredictionRecordRepository aiPredictionRecordRepository;
+
+
     @Transactional
     public ProfileInputResponse saveManualSkills(
             String email,
             String skillsText
     ) {
+
         List<SkillExtractionService.ExtractedSkill> extractedSkills =
                 skillExtractionService.extractFromManualText(skillsText);
 
@@ -67,19 +80,23 @@ public class ProfileService {
         );
     }
 
+
     @Transactional
     public ProfileInputResponse saveResume(
             String email,
             MultipartFile file
     ) {
+
         User user = getUser(email);
 
         ResumeFileService.StoredResume storedResume =
                 resumeFileService.saveAndExtract(file);
 
         try {
+
             if (storedResume.extractedText() == null
                     || storedResume.extractedText().isBlank()) {
+
                 throw new IllegalArgumentException(
                         "No readable resume text was found. "
                                 + "Upload a text-based PDF or DOCX. "
@@ -88,10 +105,9 @@ public class ProfileService {
             }
 
             /*
-             * IMPORTANT: extract and validate skills BEFORE changing the
-             * profile input mode, deactivating the old resume, or saving
-             * the new resume as active. A failed extraction must leave
-             * the previous profile/resume unchanged.
+             * Extract and validate skills BEFORE changing the profile
+             * input mode, deactivating the old resume, or activating
+             * the new resume.
              */
             List<SkillExtractionService.ExtractedSkill> extractedSkills =
                     skillExtractionService.extractFromResumeText(
@@ -99,6 +115,7 @@ public class ProfileService {
                     );
 
             if (extractedSkills == null || extractedSkills.isEmpty()) {
+
                 throw new IllegalArgumentException(
                         "Readable resume text was found, but no supported "
                                 + "skills could be identified. Please check that "
@@ -127,8 +144,8 @@ public class ProfileService {
             );
 
             /*
-             * Persist the new skill set first. If this fails, the
-             * transaction rolls back and the old active resume remains.
+             * Persist the new skill set first. If this fails,
+             * the transaction rolls back and the old active resume remains.
              */
             profileSkillPersistenceService.refreshResumeSkills(
                     profile,
@@ -139,19 +156,19 @@ public class ProfileService {
             profileRepository.saveAndFlush(profile);
 
             /*
-             * Activate the new resume only after the extraction and
+             * Activate the new resume only after extraction and
              * profile-skill refresh have succeeded.
              */
             deactivateOldResumes(user.getId());
+
             savedResume.setActive(true);
             savedResume = resumeRepository.saveAndFlush(savedResume);
 
-            // Sync only after the new resume is active, so the primary
-            // resume source reference and excerpt point to the current version.
+            // Sync only after the new resume is active.
             careerClaimSyncService.syncFromProfile(email);
             recalculateSkillGapsIfRoleExists(email, profile);
 
-            return buildProfileResponse(
+            ProfileInputResponse response = buildProfileResponse(
                     profile,
                     savedResume,
                     InputMode.RESUME_UPLOAD,
@@ -165,19 +182,140 @@ public class ProfileService {
                             + "were preserved."
             );
 
+            /*
+             * AI classification is optional.
+             * Do not send extracted resume text to FastAPI
+             * unless the user has granted consent for the active policy.
+             */
+            classifyResumeIfConsented(
+                    user,
+                    storedResume.extractedText(),
+                    response
+            );
+
+            return response;
+
         } catch (RuntimeException exception) {
+
             /*
              * Database changes roll back because the exception escapes
              * this @Transactional method. Also remove the newly stored
              * file, which is outside the database transaction.
              */
             resumeFileService.deleteStoredResume(storedResume);
+
             throw exception;
         }
     }
 
+
+    /**
+     * Performs resume classification only when active consent exists.
+     * AI service failures do not prevent a successful resume upload.
+     */
+    private void classifyResumeIfConsented(
+            User user,
+            String resumeText,
+            ProfileInputResponse response
+    ) {
+
+        boolean consentGranted = consentService.hasActiveConsent(user.getEmail());
+
+        if (!consentGranted) {
+
+            response.setResumeClassificationStatus(
+                    "SKIPPED_NO_CONSENT"
+            );
+
+            response.setResumeClassification(null);
+
+            log.info(
+                    "Resume classification skipped because active consent "
+                            + "was not granted."
+            );
+
+            return;
+        }
+
+        try {
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("resume_text", resumeText);
+
+            Map<String, Object> classification =
+                    aiServiceClient.classifyResume(request);
+
+            if (classification == null) {
+
+                response.setResumeClassificationStatus("UNAVAILABLE");
+
+                response.setResumeClassification(null);
+
+                return;
+            }
+
+            persistResumePrediction(user, classification);
+
+            response.setResumeClassification(classification);
+            response.setResumeClassificationStatus("COMPLETED");
+
+            log.info("Resume category classification completed and version metadata recorded.");
+
+        } catch (RestClientException exception) {
+
+            /*
+             * FastAPI may be unavailable, timeout, or return an error.
+             * Do not fail the resume upload because classification is optional.
+             */
+            log.warn(
+                    "Resume classification service is unavailable. "
+                            + "Resume upload will remain successful. Reason: {}",
+                    exception.getMessage()
+            );
+
+            response.setResumeClassificationStatus("UNAVAILABLE");
+
+            response.setResumeClassification(null);
+        }
+    }
+
+
+    /**
+     * Stores prediction provenance without storing resume text or raw model input.
+     * Only model identifiers, prediction label and SHA-256 fingerprints are retained.
+     */
+    private void persistResumePrediction(
+            User user,
+            Map<String, Object> classification
+    ) {
+        aiPredictionRecordRepository.save(
+                AiPredictionRecord.builder()
+                        .user(user)
+                        .predictionId(requiredMetadata(classification, "prediction_id"))
+                        .predictionType(requiredMetadata(classification, "task"))
+                        .modelName(requiredMetadata(classification, "model"))
+                        .modelVersion(requiredMetadata(classification, "model_version"))
+                        .datasetName(String.valueOf(classification.getOrDefault("dataset", "unknown")))
+                        .predictedLabel(requiredMetadata(classification, "predicted_category"))
+                        .artifactSha256(requiredMetadata(classification, "artifact_sha256"))
+                        .inputSha256(requiredMetadata(classification, "input_sha256"))
+                        .build()
+        );
+    }
+
+    private String requiredMetadata(Map<String, Object> classification, String key) {
+        Object value = classification.get(key);
+        if (value == null || value.toString().isBlank()) {
+            throw new IllegalStateException(
+                    "AI prediction response is missing required provenance field: " + key
+            );
+        }
+        return value.toString();
+    }
+
     @Transactional(readOnly = true)
     public ProfileInputResponse getCurrentProfile(String email) {
+
         User user = getUser(email);
 
         CareerProfile profile =
@@ -196,8 +334,10 @@ public class ProfileService {
         );
     }
 
+
     @Transactional(readOnly = true)
     public ResumeHistoryResponse getResumeHistory(String email) {
+
         User user = getUser(email);
 
         List<Resume> resumes =
@@ -237,12 +377,14 @@ public class ProfileService {
                 .build();
     }
 
+
     private ProfileInputResponse buildProfileResponse(
             CareerProfile profile,
             Resume resume,
             InputMode inputMode,
             String message
     ) {
+
         Long selectedRoleId = null;
         String selectedRoleTitle = null;
 
@@ -269,7 +411,9 @@ public class ProfileService {
                 .build();
     }
 
+
     private void deactivateOldResumes(Long userId) {
+
         List<Resume> oldResumes =
                 resumeRepository.findAllByUserIdOrderByVersionNumberDesc(
                         userId
@@ -281,7 +425,9 @@ public class ProfileService {
         resumeRepository.flush();
     }
 
+
     private int getNextResumeVersion(Long userId) {
+
         int maximumVersion =
                 resumeRepository.findAllByUserIdOrderByVersionNumberDesc(userId)
                         .stream()
@@ -294,32 +440,40 @@ public class ProfileService {
         return Math.addExact(maximumVersion, 1);
     }
 
+
     private Resume getActiveResume(Long userId) {
+
         return resumeRepository
                 .findFirstByUserIdAndActiveTrueOrderByVersionNumberDesc(userId)
                 .orElse(null);
     }
 
+
     private void recalculateSkillGapsIfRoleExists(
             String email,
             CareerProfile profile
     ) {
+
         if (profile.getSelectedRole() != null) {
             skillGapService.recalculateForCurrentRole(email);
         }
     }
 
+
     /*
-     * Source-specific ProfileSkill rows are provenance records, not separate
-     * skill cards. Return one API skill per canonical Skill ID and combine
-     * distinct source labels/evidence into that row.
+     * Source-specific ProfileSkill rows are provenance records,
+     * not separate skill cards. Return one API skill per canonical Skill ID.
      */
     private List<SkillResponse> getSkillResponses(Long profileId) {
+
         Map<Long, List<ProfileSkill>> bySkill = profileSkillRepository
                 .findAllByProfileIdWithSkill(profileId)
                 .stream()
                 .filter(Objects::nonNull)
-                .filter(item -> item.getSkill() != null && item.getSkill().getId() != null)
+                .filter(item ->
+                        item.getSkill() != null
+                                && item.getSkill().getId() != null
+                )
                 .collect(Collectors.groupingBy(
                         item -> item.getSkill().getId(),
                         LinkedHashMap::new,
@@ -331,8 +485,11 @@ public class ProfileService {
                 .toList();
     }
 
+
     private SkillResponse toSkillResponse(List<ProfileSkill> items) {
+
         ProfileSkill first = items.get(0);
+
         String sources = items.stream()
                 .map(ProfileSkill::getSource)
                 .filter(Objects::nonNull)
@@ -341,12 +498,16 @@ public class ProfileService {
                 .filter(source -> !source.isBlank())
                 .distinct()
                 .collect(Collectors.joining(", "));
+
         Double confidence = items.stream()
-                .filter(item -> "RESUME_TEXT".equalsIgnoreCase(item.getSource()))
+                .filter(item ->
+                        "RESUME_TEXT".equalsIgnoreCase(item.getSource())
+                )
                 .map(ProfileSkill::getConfidence)
                 .filter(Objects::nonNull)
                 .max(Double::compareTo)
                 .orElse(null);
+
         String evidence = items.stream()
                 .map(ProfileSkill::getEvidenceText)
                 .filter(Objects::nonNull)
@@ -364,10 +525,12 @@ public class ProfileService {
                 .build();
     }
 
+
     private CareerProfile getOrCreateProfile(
             User user,
             InputMode inputMode
     ) {
+
         return profileRepository.findByUserId(user.getId())
                 .orElseGet(() ->
                         profileRepository.saveAndFlush(
@@ -379,7 +542,9 @@ public class ProfileService {
                 );
     }
 
+
     private User getUser(String email) {
+
         return userRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new IllegalArgumentException(

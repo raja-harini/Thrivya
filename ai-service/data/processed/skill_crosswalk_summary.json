@@ -1,0 +1,98 @@
+{
+  "project": "THRIVYA",
+  "description": "Consolidated ESCO and O*NET skill crosswalk",
+  "dataset_version": "2026-12-09",
+  "dataset_version_note": "Preparation snapshot cutoff from dataset_manifest.json; not the official ESCO or O*NET release number.",
+  "matching_configuration": {
+    "essential_fuzzy_threshold": 0.74,
+    "software_fuzzy_threshold": 0.82,
+    "mapped_records_require_human_review": true
+  },
+  "essential_skills": {
+    "source": "ONET_ESSENTIAL_SKILL",
+    "skill_group": "ESSENTIAL_SKILL",
+    "unique_skills": 10,
+    "mapped_candidates": 4,
+    "unmatched": 6,
+    "relationships": 9100,
+    "statistics": {
+      "UNMATCHED": 6,
+      "FUZZY_CANDIDATE": 2,
+      "EXACT_ALIAS": 1,
+      "EXACT_CANONICAL": 1
+    },
+    "review_status_counts": {
+      "UNMATCHED": 6,
+      "PENDING": 3,
+      "APPROVED": 1
+    }
+  },
+  "software_skills": {
+    "source": "ONET_SOFTWARE_SKILL",
+    "skill_group": "SOFTWARE_SKILL",
+    "unique_skills": 8753,
+    "mapped_candidates": 137,
+    "unmatched": 8616,
+    "relationships": 31821,
+    "statistics": {
+      "UNMATCHED": 8616,
+      "EXACT_ALIAS": 58,
+      "EXACT_CANONICAL": 44,
+      "FUZZY_CANDIDATE": 35
+    },
+    "review_status_counts": {
+      "UNMATCHED": 8616,
+      "PENDING": 81,
+      "APPROVED": 56
+    }
+  },
+  "combined": {
+    "unique_skill_records": 8763,
+    "occupation_skill_relationships": 40921,
+    "mapped_candidates": 141,
+    "unmatched": 8622,
+    "review_status_counts": {
+      "UNMATCHED": 8622,
+      "PENDING": 84,
+      "APPROVED": 57
+    },
+    "skill_group_counts": {
+      "SOFTWARE_SKILL": 8753,
+      "ESSENTIAL_SKILL": 10
+    }
+  },
+  "outputs": {
+    "skill_crosswalk.csv": 8763,
+    "skill_relationships.csv": 40921
+  },
+  "automatic_review": {
+    "reviewed_at_utc": "2026-12-10T19:12:14.240582+00:00",
+    "policy": "Conservative deterministic triage. APPROVED requires exact canonical identity or exact alias plus lexical support, or an exceptionally strong fuzzy match. Weak fuzzy candidates may be REJECTED; ambiguous candidates remain PENDING.",
+    "groups": [
+      {
+        "file_prefix": "essential_skill",
+        "rows": 10,
+        "status_counts": {
+          "UNMATCHED": 6,
+          "PENDING": 3,
+          "APPROVED": 1
+        }
+      },
+      {
+        "file_prefix": "software_skill",
+        "rows": 8753,
+        "status_counts": {
+          "UNMATCHED": 8616,
+          "PENDING": 81,
+          "APPROVED": 56
+        }
+      }
+    ],
+    "combined_status_counts": {
+      "UNMATCHED": 8622,
+      "PENDING": 84,
+      "APPROVED": 57
+    },
+    "important_note": "Automated status is a triage decision, not proof of semantic truth. PENDING rows must not be used as validated equivalences. REJECTED rows retain their candidate for audit but must not be used."
+  }
+}
